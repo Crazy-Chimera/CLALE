@@ -13,6 +13,7 @@ def now() -> str:
 def connect(path: str) -> sqlite3.Connection:
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA recursive_triggers = ON")  # druhá pojistka: REPLACE pak spustí i DELETE trigger
     exists = con.execute("SELECT 1 FROM sqlite_master WHERE name = 'entities'").fetchone()
     if not exists:
         con.executescript(ddl())

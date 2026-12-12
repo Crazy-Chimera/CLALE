@@ -32,6 +32,13 @@ def ingest(con, rows: list[dict]) -> list[dict]:
     out = []
     for r in rows:
         key = r["entity_key"]
+        if r["synthetic"] != "1":
+            raise ValueError(f"{key}: T-001 přijímá jen syntetická data (synthetic=1)")
+        volume, uncertainty = float(r["volume"]), float(r["uncertainty"])
+        if not volume >= 0:
+            raise ValueError(f"{key}: volume={volume} must be >= 0")
+        if not 0 <= uncertainty <= 1:
+            raise ValueError(f"{key}: uncertainty={uncertainty} is outside 0–1")
         raw = json.dumps(r, sort_keys=True, ensure_ascii=False)
         ev = f"EV-{key}"
         db.put(con, "evidence_records", ev, source_key="SRC-SYNTHETIC", entity_key=key,
@@ -50,8 +57,8 @@ def ingest(con, rows: list[dict]) -> list[dict]:
             raise ValueError(f"{key}: p_need={p_need} is outside 0–1")
         h = horizon(float(r["months_to_need"]))
         db.put(con, "demand_predictions", f"DP-{key}", entity_key=key, category=r["demand_category"],
-               horizon=h or BEYOND, p_need=p_need, p_not=1 - p_need, volume=float(r["volume"]),
-               uncertainty=float(r["uncertainty"]), label=PREDICTED, evidence_key=ev)
+               horizon=h or BEYOND, p_need=p_need, p_not=1 - p_need, volume=volume,
+               uncertainty=uncertainty, label=PREDICTED, evidence_key=ev)
         db.put(con, "opportunities", f"OP-{key}", entity_key=key, ops=s.ops, opc=s.opc, ap=s.ap, label=PREDICTED)
         out.append({"entity_key": key, "name": r["name"], "region": r["region"],
                     **{k: (None if v is None else round(v, 2)) for k, v in s.indexes.items()},

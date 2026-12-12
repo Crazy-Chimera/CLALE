@@ -2,8 +2,9 @@
 
 Každá tabulka je verzovaná: řádek se nikdy nepřepisuje ani nemaže, změna = nový řádek se stejným
 `key` a o jedna vyšší `version` a se skutečným časem zápisu v `created_at`. Triggery zakazují UPDATE
-a DELETE a každý INSERT, jehož verze není přesně poslední + 1. Tím padá i INSERT OR REPLACE, který by
-jinak starou verzi tiše smazal (DELETE trigger se při REPLACE bez recursive_triggers nespustí).
+a DELETE a každý INSERT, jehož verze není přesně poslední + 1 nebo jehož id už existuje. Tím padá
+INSERT OR REPLACE přes (key, version) i přes id, který by jinak starou verzi tiše smazal (DELETE trigger
+se při REPLACE bez recursive_triggers nespustí). db.connect navíc recursive_triggers zapíná.
 """
 from .labels import ALL as LABELS
 
@@ -49,6 +50,13 @@ PREDICTION_TABLES = ("demand_predictions", "opportunities", "market_gaps")
 
 # Tabulky, kde CONFIRMED/VERIFIED vyžaduje existující důkazní záznam.
 EVIDENCE_GATED = ("entity_fundamentals", "regulatory_signals", "legal_obligations", "entity_relationships")
+# Důkaz faktu musí patřit stejné firmě. Regulační signál se netýká jedné firmy, stačí existující důkaz.
+SAME_ENTITY = {
+    "entity_fundamentals": "e.entity_key = NEW.entity_key",
+    "legal_obligations": "e.entity_key = NEW.entity_key",
+    "entity_relationships": "e.entity_key IN (NEW.source_key, NEW.target_key)",
+    "regulatory_signals": "1 = 1",
+}
 
 
 def ddl() -> str:
@@ -64,6 +72,12 @@ def ddl() -> str:
         if name == "demand_predictions":
             checks += ",\n  CHECK (label = 'PREDICTED')"
             checks += ",\n  CHECK (p_need >= 0 AND p_need <= 1 AND abs(p_need + p_not - 1) < 1e-9)"
+            checks += ",\n  CHECK (horizon IN ('T0', 'T1', 'T2', 'T3', 'T4', 'BEYOND_T4'))"
+            checks += ",\n  CHECK (volume IS NULL OR volume >= 0)"
+            checks += ",\n  CHECK (uncertainty IS NULL OR (uncertainty >= 0 AND uncertainty <= 1))"
+        if name == "opportunities":
+            checks += (",\n  CHECK (ops >= 0 AND ops <= 100 AND opc >= 0 AND opc <= 100 AND ap >= 0 AND ap <= 100"
+                       " AND ap <= ops + 1e-9)")
         out.append(f"""CREATE TABLE {name} (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   key TEXT NOT NULL,
@@ -72,6 +86,9 @@ def ddl() -> str:
   {col_sql},
   UNIQUE (key, version){checks}
 );
+CREATE TRIGGER {name}_no_replace BEFORE INSERT ON {name}
+WHEN EXISTS (SELECT 1 FROM {name} WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'history: {name} row id already exists'); END;
 CREATE TRIGGER {name}_next_version BEFORE INSERT ON {name}
 WHEN NEW.version IS NOT (SELECT COALESCE(MAX(version), 0) + 1 FROM {name} WHERE key = NEW.key)
 BEGIN SELECT RAISE(ABORT, 'history: {name} accepts only the next version'); END;
@@ -88,6 +105,6 @@ BEGIN SELECT RAISE(ABORT, 'credits: economic credits are not enabled in T-001');
     for name in EVIDENCE_GATED:
         out.append(f"""CREATE TRIGGER {name}_fact_needs_evidence BEFORE INSERT ON {name}
 WHEN NEW.label IN ('CONFIRMED', 'VERIFIED')
- AND NOT EXISTS (SELECT 1 FROM evidence_records WHERE key = NEW.evidence_key)
-BEGIN SELECT RAISE(ABORT, 'evidence: fact label without evidence record'); END;""")
+ AND NOT EXISTS (SELECT 1 FROM evidence_records e WHERE e.key = NEW.evidence_key AND {SAME_ENTITY[name]})
+BEGIN SELECT RAISE(ABORT, 'evidence: fact label without evidence record of the same entity'); END;""")
     return "\n".join(out)

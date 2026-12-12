@@ -157,3 +157,71 @@ def test_d7_database_has_exactly_section_viii_tables(tmp_path):
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
                                        "AND name NOT LIKE 'sqlite_%'")}
     assert names == SECTION_VIII
+
+
+# --- 2. kolo Kontrolora -------------------------------------------------------------
+def test_k2_1_replace_through_id_cannot_delete_history(tmp_path):
+    """Invarianty 6 a 3: REPLACE přes id nesmaže žádnou verzi ani důkaz."""
+    con, _ = _ingest(tmp_path)
+    for table, key in (("entities", "SYN-001"), ("evidence_records", "EV-SYN-001")):
+        before = [tuple(r) for r in db.history(con, table, key)]
+        rid = before[0][0]
+        cols = [r[1] for r in con.execute(f"PRAGMA table_info({table})")]
+        # kompletní platný řádek s další verzí, kolize jen na id
+        sel = ", ".join("version + 1" if c == "version" else c for c in cols)
+        with pytest.raises(sqlite3.IntegrityError, match="history"):
+            con.execute(f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) SELECT {sel} FROM {table} "
+                        f"WHERE id = {rid}")
+        assert [tuple(r) for r in db.history(con, table, key)] == before
+    orphans = con.execute("SELECT COUNT(*) FROM demand_predictions d WHERE NOT EXISTS "
+                          "(SELECT 1 FROM evidence_records e WHERE e.key = d.evidence_key)").fetchone()[0]
+    assert orphans == 0
+
+
+def test_k2_1_replace_with_other_entity_id(tmp_path):
+    con, _ = _ingest(tmp_path)
+    rid = db.history(con, "entities", "SYN-002")[0]["id"]
+    with pytest.raises(sqlite3.IntegrityError, match="history"):
+        con.execute("INSERT OR REPLACE INTO entities (id, key, version, created_at, name, synthetic) "
+                    f"VALUES ({rid}, 'SYN-001', 2, 'x', 'PREPSANO', 1)")
+    assert len(db.history(con, "entities", "SYN-002")) == 1
+
+
+@pytest.mark.parametrize("ops,opc,ap", [(500, 50, 50), (50, -5, 10), (50, 50, 60), (50, 50, 900)])
+def test_k2_3_opportunity_ranges_enforced_by_db(tmp_path, ops, opc, ap):
+    con, _ = _ingest(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "opportunities", "OP-X", entity_key="SYN-001", ops=ops, opc=opc, ap=ap, label="PREDICTED")
+
+
+def test_k2_4_fact_with_other_entity_evidence_rejected(tmp_path):
+    con, _ = _ingest(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError, match="evidence"):
+        db.put(con, "legal_obligations", "LO-X", entity_key="SYN-001", regulation="EED", label="CONFIRMED",
+               evidence_key="EV-SYN-002")
+    with pytest.raises(sqlite3.IntegrityError, match="evidence"):
+        db.put(con, "entity_fundamentals", "EF-X", entity_key="SYN-001", metric="m", value=1.0, label="VERIFIED",
+               evidence_key="EV-SYN-002")
+    db.put(con, "legal_obligations", "LO-Y", entity_key="SYN-001", regulation="EED", label="CONFIRMED",
+           evidence_key="EV-SYN-001")
+
+
+def test_k2_5_horizon_value_enforced_by_db(tmp_path):
+    con, _ = _ingest(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "demand_predictions", "DP-X", entity_key="SYN-001", category="c", horizon="ZITRA", p_need=0.5,
+               p_not=0.5, volume=1.0, uncertainty=0.1, label="PREDICTED", evidence_key="EV-SYN-001")
+
+
+@pytest.mark.parametrize("field,value", [("volume", "-5"), ("uncertainty", "nan"), ("uncertainty", "1.5"),
+                                         ("synthetic", "0")])
+def test_k2_6_radar_rejects_bad_rows(tmp_path, field, value):
+    rows = radar.load(str(DATA))
+    rows[0][field] = value
+    with pytest.raises(ValueError):
+        _ingest(tmp_path, rows)
+
+
+def test_k2_7_fixture_blocks_name_resolution():
+    with pytest.raises(RuntimeError):
+        socket.gethostbyname("example.com")
