@@ -7,12 +7,10 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
-env:
-  ARES_URL: https://ares.gov.cz/otevrena-data/ares_vreo_all.tar.gz
-  OUT_DIR: data/ares
-  RUN_DATE: ${{ github.event.repository.updated_at }}
+concurrency:
+  group: ares-snapshot-ingest
+  cancel-in-progress: false
 
 jobs:
   ingest:
@@ -25,32 +23,32 @@ jobs:
 
       - name: Inspect ARES headers
         shell: bash
+        env:
+          ARES_URL: https://ares.gov.cz/otevrena-data/ares_vreo_all.tar.gz
         run: |
           set -euo pipefail
-          mkdir -p "$OUT_DIR"
-          curl --fail --location --show-error --head \
-            "$ARES_URL" \
-            | tee "$OUT_DIR/headers.txt"
+          mkdir -p data/ares
+          curl --fail --location --show-error --head --retry 5 --retry-delay 10 \
+            "$ARES_URL" | tee data/ares/headers.txt
 
       - name: Download ARES snapshot
         shell: bash
+        env:
+          ARES_URL: https://ares.gov.cz/otevrena-data/ares_vreo_all.tar.gz
         run: |
           set -euo pipefail
-          curl --fail --location --show-error --retry 5 \
-            --retry-delay 10 \
-            --output "$OUT_DIR/ares_vreo_all.tar.gz" \
-            "$ARES_URL"
+          curl --fail --location --show-error --retry 5 --retry-delay 10 \
+            --output data/ares/ares_vreo_all.tar.gz "$ARES_URL"
+          test -s data/ares/ares_vreo_all.tar.gz
 
       - name: Verify downloaded snapshot
         shell: bash
         run: |
           set -euo pipefail
-          test -s "$OUT_DIR/ares_vreo_all.tar.gz"
-          sha256sum "$OUT_DIR/ares_vreo_all.tar.gz" \
-            | tee "$OUT_DIR/sha256.txt"
-          stat --format='%n %s bytes' \
-            "$OUT_DIR/ares_vreo_all.tar.gz" \
-            | tee "$OUT_DIR/manifest.txt"
+          test -s data/ares/ares_vreo_all.tar.gz
+          gzip --test data/ares/ares_vreo_all.tar.gz
+          sha256sum data/ares/ares_vreo_all.tar.gz | tee data/ares/sha256.txt
+          stat --format='%n %s bytes' data/ares/ares_vreo_all.tar.gz | tee data/ares/manifest.txt
 
       - name: Archive raw snapshot
         uses: actions/upload-artifact@v4
