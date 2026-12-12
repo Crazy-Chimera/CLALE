@@ -43,3 +43,19 @@ python -m pytest -q
 - Výstup: `reports/opportunities/RHE-CZ-*.md|json` (Economic Opportunity Report z oddílu XII se stopou ke
   konkrétním source_records), `company_opportunity_radar.csv` seřazený podle AP, `entity_resolution_audit.csv`.
 - Řádky mají UUID v5 z přirozeného klíče, takže stejný vstup dá stejnou databázi i reporty a opakovaný běh nic nezdvojí.
+
+## T-001 v4: RHE 1.2 ENOE (optimalizace ekonomických sítí, offline)
+
+```bash
+python -m clale_core.enoe_synthetic data/SYNTHETIC/            # syntetické scénáře (SYNTHETIC)
+python -m clale_core.enoe --scenario data/SYNTHETIC/enoe_msoexample.json   # MSO příklad A–D
+python -m clale_core.enoe --scenario data/SYNTHETIC/enoe_network.json --store   # síť 30×12 do PostgreSQL
+python -m clale_core.enoe --ado data/SYNTHETIC/enoe_ado_example.json       # ADO příklad A–E
+```
+
+- MILP (OR-Tools, SCIP): x_ijkt, y_ij, z_jp, min Z = nákup + doprava + aktivace + riziko + kapacita + regulace − synergie,
+  omezení A–F. Právní zákaz L_ij = 0 je tvrdá mez y_ij, ne penalizace.
+- Predikovaná poptávka jde do omezení A jen se `--include CONFIRMED,PREDICTED` a výsledek je pak SCENARIO.
+- MOST: SEI z EE, RE, FE, OE, IE; RE < RE_min (60) ⇒ BLOCK. NNV (nediskontované „NPV“), Φ(G) bez dvojího započtení.
+- DAgI = Demand Aggregation Index (DAI zůstává Data Availability Index).
+- Migrace 002: tabulky sítě s auditní historií a triggery pro invarianty 10 a 11; zároveň opravuje D8.

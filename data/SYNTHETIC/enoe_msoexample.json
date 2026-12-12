@@ -1,0 +1,128 @@
+{
+ "buyers": [
+  {
+   "id": "FIRMA",
+   "max_supplier_share": 0.5,
+   "min_suppliers": 3,
+   "value_per_unit": 130
+  }
+ ],
+ "capacity": [
+  {
+   "capacity_class": "C2",
+   "category": "energeticka_technologie",
+   "confirmed_by_supplier": true,
+   "period": "2027",
+   "quantity": 60,
+   "supplier": "A"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticka_technologie",
+   "confirmed_by_supplier": true,
+   "period": "2027",
+   "quantity": 50,
+   "supplier": "B"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticka_technologie",
+   "confirmed_by_supplier": true,
+   "period": "2027",
+   "quantity": 100,
+   "supplier": "C"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticka_technologie",
+   "confirmed_by_supplier": true,
+   "period": "2027",
+   "quantity": 40,
+   "supplier": "D"
+  }
+ ],
+ "demand": [
+  {
+   "buyer": "FIRMA",
+   "category": "energeticka_technologie",
+   "period": "2027",
+   "quantity": 100,
+   "status": "CONFIRMED"
+  }
+ ],
+ "links": [
+  {
+   "buyer": "FIRMA",
+   "confidence": 80,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "A"
+  },
+  {
+   "buyer": "FIRMA",
+   "confidence": 80,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "B"
+  },
+  {
+   "buyer": "FIRMA",
+   "confidence": 80,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "C"
+  },
+  {
+   "buyer": "FIRMA",
+   "confidence": 80,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "D"
+  }
+ ],
+ "min_lot": 20,
+ "name": "MSO priklad A-D (RHE 1.2, oddil V)",
+ "prices": [
+  {
+   "category": "energeticka_technologie",
+   "supplier": "A",
+   "unit_price": 100
+  },
+  {
+   "category": "energeticka_technologie",
+   "supplier": "B",
+   "unit_price": 105
+  },
+  {
+   "category": "energeticka_technologie",
+   "supplier": "C",
+   "unit_price": 90
+  },
+  {
+   "category": "energeticka_technologie",
+   "supplier": "D",
+   "unit_price": 110
+  }
+ ],
+ "region": "CZ",
+ "sector": "energy",
+ "suppliers": [
+  {
+   "id": "A",
+   "risk": "LOW"
+  },
+  {
+   "id": "B",
+   "risk": "LOW"
+  },
+  {
+   "id": "C",
+   "risk": "HIGH"
+  },
+  {
+   "id": "D",
+   "risk": "VERY_LOW"
+  }
+ ],
+ "synthetic": true
+}
