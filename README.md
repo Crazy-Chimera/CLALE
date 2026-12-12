@@ -146,3 +146,10 @@ a latentní LVI. EAC zůstává interní a je vydávatelný jen po ověřeném v
 Migrace `005_most_value.sql` přidává historii původu hodnoty, proti-faktických modelů, důkazy, atributy,
 kontroly MOST/DCI, ERC, K_AB, Φ snapshoty a předběžné LVDE posouzení. Předběžná hodnota nikdy nevzniká
 automaticky jako EAC; peněžní platby, převody a smluvní nároky zůstávají mimo MVP.
+
+## RHE 1.5 EVO
+
+`clale_core.evo` poskytuje deterministické primitivy LVI, UCI, ECI, EAP, EOP, MGI a portfolio kategorizace.
+Neprovádí automatické oslovení, smlouvy ani financování a regulatorní nepřípustnost blokuje EAP/EOP.
+Migrace `006_evo.sql` ukládá latentní signály, poptávku, nabídku, komplementaritu, kandidátní síťové varianty,
+predikce aktivace, priority, hodnotové snapshoty, rozhodnutí EVO, orchestrační události a RISE 6.0 záznamy.
