@@ -1,0 +1,70 @@
+{
+ "members": [
+  {
+   "category": "energeticka_technologie",
+   "id": "Firma A",
+   "legal_ok": true,
+   "periods": [
+    "2027"
+   ],
+   "quantity": 20,
+   "region": "Moravskoslezsky"
+  },
+  {
+   "category": "energeticka_technologie",
+   "id": "Firma B",
+   "legal_ok": true,
+   "periods": [
+    "2027"
+   ],
+   "quantity": 15,
+   "region": "Moravskoslezsky"
+  },
+  {
+   "category": "energeticka_technologie",
+   "id": "Firma C",
+   "legal_ok": true,
+   "periods": [
+    "2027"
+   ],
+   "quantity": 30,
+   "region": "Moravskoslezsky"
+  },
+  {
+   "category": "energeticka_technologie",
+   "id": "Firma D",
+   "legal_ok": true,
+   "periods": [
+    "2027"
+   ],
+   "quantity": 10,
+   "region": "Moravskoslezsky"
+  },
+  {
+   "category": "energeticka_technologie",
+   "id": "Firma E",
+   "legal_ok": true,
+   "periods": [
+    "2027"
+   ],
+   "quantity": 25,
+   "region": "Moravskoslezsky"
+  }
+ ],
+ "name": "ADO priklad A-E (RHE 1.2, oddil IV)",
+ "synthetic": true,
+ "tiers": [
+  {
+   "min_qty": 0,
+   "unit_price": 110
+  },
+  {
+   "min_qty": 50,
+   "unit_price": 100
+  },
+  {
+   "min_qty": 100,
+   "unit_price": 92
+  }
+ ]
+}

@@ -1,0 +1,5445 @@
+{
+ "buyers": [
+  {
+   "id": "B001",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B002",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B003",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B004",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B005",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B006",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B007",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B008",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B009",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B010",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B011",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B012",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B013",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B014",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B015",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B016",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B017",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B018",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B019",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B020",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B021",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B022",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B023",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B024",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B025",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B026",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B027",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B028",
+   "min_suppliers": 1,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B029",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  },
+  {
+   "id": "B030",
+   "min_suppliers": 2,
+   "value_per_unit": 140
+  }
+ ],
+ "capacity": [
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 67,
+   "supplier": "S001"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 99,
+   "supplier": "S001"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 135,
+   "supplier": "S001"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 66,
+   "supplier": "S001"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 91,
+   "supplier": "S001"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 110,
+   "supplier": "S001"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 64,
+   "supplier": "S002"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 118,
+   "supplier": "S002"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 111,
+   "supplier": "S002"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 105,
+   "supplier": "S002"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 82,
+   "supplier": "S002"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "emisni_data",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 103,
+   "supplier": "S002"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 120,
+   "supplier": "S003"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 91,
+   "supplier": "S003"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 79,
+   "supplier": "S003"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 93,
+   "supplier": "S003"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 86,
+   "supplier": "S003"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 63,
+   "supplier": "S003"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 86,
+   "supplier": "S004"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 103,
+   "supplier": "S004"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 116,
+   "supplier": "S004"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 106,
+   "supplier": "S004"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "emisni_data",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 90,
+   "supplier": "S004"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "emisni_data",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 137,
+   "supplier": "S004"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 108,
+   "supplier": "S005"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 100,
+   "supplier": "S005"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 105,
+   "supplier": "S005"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 138,
+   "supplier": "S005"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 105,
+   "supplier": "S005"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 103,
+   "supplier": "S005"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 124,
+   "supplier": "S006"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 62,
+   "supplier": "S006"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 62,
+   "supplier": "S006"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 125,
+   "supplier": "S006"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 107,
+   "supplier": "S006"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 94,
+   "supplier": "S006"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 67,
+   "supplier": "S007"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 73,
+   "supplier": "S007"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 80,
+   "supplier": "S007"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 93,
+   "supplier": "S007"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "emisni_data",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 99,
+   "supplier": "S007"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 76,
+   "supplier": "S007"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 121,
+   "supplier": "S008"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 99,
+   "supplier": "S008"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 118,
+   "supplier": "S008"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 105,
+   "supplier": "S008"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "emisni_data",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 112,
+   "supplier": "S008"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "emisni_data",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 60,
+   "supplier": "S008"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 125,
+   "supplier": "S009"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 88,
+   "supplier": "S009"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 98,
+   "supplier": "S009"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 92,
+   "supplier": "S009"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 68,
+   "supplier": "S009"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "emisni_data",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 97,
+   "supplier": "S009"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 92,
+   "supplier": "S010"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 73,
+   "supplier": "S010"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 118,
+   "supplier": "S010"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 116,
+   "supplier": "S010"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "emisni_data",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 137,
+   "supplier": "S010"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 91,
+   "supplier": "S010"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 111,
+   "supplier": "S011"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 79,
+   "supplier": "S011"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H1",
+   "quantity": 109,
+   "supplier": "S011"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 121,
+   "supplier": "S011"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 62,
+   "supplier": "S011"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 132,
+   "supplier": "S011"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 110,
+   "supplier": "S012"
+  },
+  {
+   "capacity_class": "C2",
+   "category": "energeticke_uspory",
+   "confirmed_by_supplier": true,
+   "period": "2027H2",
+   "quantity": 65,
+   "supplier": "S012"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 116,
+   "supplier": "S012"
+  },
+  {
+   "capacity_class": "C0",
+   "category": "recyklovatelne_obaly",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 72,
+   "supplier": "S012"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H1",
+   "quantity": 85,
+   "supplier": "S012"
+  },
+  {
+   "capacity_class": "C1",
+   "category": "emisni_data",
+   "confirmed_by_supplier": false,
+   "period": "2027H2",
+   "quantity": 88,
+   "supplier": "S012"
+  }
+ ],
+ "demand": [
+  {
+   "buyer": "B001",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 3,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B001",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 15,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B001",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 13,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B001",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 13,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B001",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 22,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B001",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 3,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B002",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 23,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B002",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 23,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B002",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 8,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B002",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 21,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B002",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 8,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B002",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 7,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B003",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 9,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B003",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 22,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B003",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 8,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B003",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 17,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B003",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 15,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B003",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 21,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B004",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B004",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B004",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 14,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B004",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 11,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B004",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 8,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B004",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B005",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 7,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B005",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 8,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B005",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 20,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B005",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 17,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B005",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 10,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B005",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 3,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B006",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 10,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B006",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 24,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B006",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 11,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B006",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 6,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B006",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 16,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B006",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 5,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B007",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 12,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B007",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 24,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B007",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 15,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B007",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 1,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B007",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 11,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B008",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 1,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B008",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 10,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B008",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 5,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B008",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 13,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B008",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 10,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B008",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 12,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B009",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 7,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B009",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B009",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 1,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B009",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 2,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B009",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 13,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B009",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B010",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 7,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B010",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 7,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B010",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 9,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B010",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B010",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 14,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B010",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 24,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B011",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 13,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B011",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 13,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B011",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 22,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B011",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 22,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B011",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 21,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B011",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 15,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B012",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 2,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B012",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 14,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B012",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 5,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B012",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 14,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B012",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 15,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B013",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 3,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B013",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 2,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B013",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 8,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B013",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 20,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B013",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 11,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B014",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 17,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B014",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 15,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B014",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B014",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 3,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B014",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 14,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B014",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 14,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B015",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 13,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B015",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 24,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B015",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 6,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B015",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 24,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B015",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 18,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B015",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 22,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B016",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 21,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B016",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B016",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B016",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 2,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B016",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 3,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B016",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 12,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B017",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 16,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B017",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 6,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B017",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 20,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B017",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 21,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B017",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 4,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B017",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 5,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B018",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 4,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B018",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B018",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 10,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B018",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B018",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 9,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B018",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 15,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B019",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 14,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B019",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 4,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B019",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 3,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B019",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 2,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B019",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 1,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B019",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 18,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B020",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 18,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B020",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 10,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B020",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 8,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B020",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 10,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B020",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 2,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B021",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 4,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B021",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 19,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B021",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 15,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B021",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 23,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B021",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 18,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B021",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 23,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B022",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 17,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B022",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 12,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B022",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 7,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B022",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 21,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B022",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B022",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 21,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B023",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 21,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B023",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 20,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B023",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 19,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B023",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 19,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B023",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 8,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B023",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 3,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B024",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 5,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B024",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 16,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B024",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 13,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B024",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B024",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 11,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B024",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 19,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B025",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 12,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B025",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 13,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B025",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 14,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B025",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 5,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B025",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 14,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B025",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 17,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B026",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 8,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B026",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 10,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B026",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B026",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 22,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B026",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B027",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 12,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B027",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 20,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B027",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 17,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B027",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 8,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B027",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 11,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B027",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B028",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 11,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B028",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B028",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 11,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B028",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 13,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B028",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 23,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B028",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 9,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B029",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 24,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B029",
+   "category": "energeticke_uspory",
+   "period": "2027H2",
+   "quantity": 1,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B029",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 6,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B029",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 5,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B029",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 15,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B029",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 14,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B030",
+   "category": "energeticke_uspory",
+   "period": "2027H1",
+   "quantity": 10,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B030",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H1",
+   "quantity": 20,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B030",
+   "category": "recyklovatelne_obaly",
+   "period": "2027H2",
+   "quantity": 23,
+   "status": "CONFIRMED"
+  },
+  {
+   "buyer": "B030",
+   "category": "emisni_data",
+   "period": "2027H1",
+   "quantity": 24,
+   "status": "PREDICTED"
+  },
+  {
+   "buyer": "B030",
+   "category": "emisni_data",
+   "period": "2027H2",
+   "quantity": 20,
+   "status": "PREDICTED"
+  }
+ ],
+ "links": [
+  {
+   "activation_cost": 10,
+   "buyer": "B001",
+   "confidence": 61,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S001",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 118,
+   "buyer": "B001",
+   "confidence": 89,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 112,
+   "buyer": "B001",
+   "confidence": 52,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 144,
+   "buyer": "B001",
+   "confidence": 51,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 13,
+   "buyer": "B001",
+   "confidence": 82,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 124,
+   "buyer": "B001",
+   "confidence": 47,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S006",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 192,
+   "buyer": "B001",
+   "confidence": 46,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S007",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 26,
+   "buyer": "B001",
+   "confidence": 86,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 51,
+   "buyer": "B001",
+   "confidence": 79,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S009",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 191,
+   "buyer": "B001",
+   "confidence": 50,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 64,
+   "buyer": "B001",
+   "confidence": 56,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 174,
+   "buyer": "B001",
+   "confidence": 51,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 128,
+   "buyer": "B002",
+   "confidence": 40,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 135,
+   "buyer": "B002",
+   "confidence": 75,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 142,
+   "buyer": "B002",
+   "confidence": 89,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 152,
+   "buyer": "B002",
+   "confidence": 55,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 88,
+   "buyer": "B002",
+   "confidence": 56,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 165,
+   "buyer": "B002",
+   "confidence": 86,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 75,
+   "buyer": "B002",
+   "confidence": 63,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S007",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 164,
+   "buyer": "B002",
+   "confidence": 54,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S008",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 117,
+   "buyer": "B002",
+   "confidence": 40,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 51,
+   "buyer": "B002",
+   "confidence": 87,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 49,
+   "buyer": "B002",
+   "confidence": 64,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 44,
+   "buyer": "B002",
+   "confidence": 76,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 47,
+   "buyer": "B003",
+   "confidence": 89,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 107,
+   "buyer": "B003",
+   "confidence": 80,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 73,
+   "buyer": "B003",
+   "confidence": 56,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 157,
+   "buyer": "B003",
+   "confidence": 61,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 97,
+   "buyer": "B003",
+   "confidence": 60,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S005",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 70,
+   "buyer": "B003",
+   "confidence": 72,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 7,
+   "buyer": "B003",
+   "confidence": 76,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S007",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 82,
+   "buyer": "B003",
+   "confidence": 77,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 143,
+   "buyer": "B003",
+   "confidence": 86,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 95,
+   "buyer": "B003",
+   "confidence": 65,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 124,
+   "buyer": "B003",
+   "confidence": 81,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 161,
+   "buyer": "B003",
+   "confidence": 74,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 107,
+   "buyer": "B004",
+   "confidence": 76,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 132,
+   "buyer": "B004",
+   "confidence": 94,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 71,
+   "buyer": "B004",
+   "confidence": 79,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 64,
+   "buyer": "B004",
+   "confidence": 83,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 184,
+   "buyer": "B004",
+   "confidence": 82,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 73,
+   "buyer": "B004",
+   "confidence": 85,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 110,
+   "buyer": "B004",
+   "confidence": 71,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 99,
+   "buyer": "B004",
+   "confidence": 44,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S008",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 195,
+   "buyer": "B004",
+   "confidence": 76,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 172,
+   "buyer": "B004",
+   "confidence": 84,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 47,
+   "buyer": "B004",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 82,
+   "buyer": "B004",
+   "confidence": 69,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 170,
+   "buyer": "B005",
+   "confidence": 89,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 127,
+   "buyer": "B005",
+   "confidence": 44,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 113,
+   "buyer": "B005",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 100,
+   "buyer": "B005",
+   "confidence": 74,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S004",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 40,
+   "buyer": "B005",
+   "confidence": 69,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 131,
+   "buyer": "B005",
+   "confidence": 80,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 175,
+   "buyer": "B005",
+   "confidence": 93,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S007",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 172,
+   "buyer": "B005",
+   "confidence": 79,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 98,
+   "buyer": "B005",
+   "confidence": 83,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 13,
+   "buyer": "B005",
+   "confidence": 73,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 140,
+   "buyer": "B005",
+   "confidence": 62,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 9,
+   "buyer": "B005",
+   "confidence": 48,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 114,
+   "buyer": "B006",
+   "confidence": 59,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 68,
+   "buyer": "B006",
+   "confidence": 75,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 191,
+   "buyer": "B006",
+   "confidence": 47,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S003",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 68,
+   "buyer": "B006",
+   "confidence": 58,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 17,
+   "buyer": "B006",
+   "confidence": 43,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 34,
+   "buyer": "B006",
+   "confidence": 79,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 108,
+   "buyer": "B006",
+   "confidence": 76,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 115,
+   "buyer": "B006",
+   "confidence": 72,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S008",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 103,
+   "buyer": "B006",
+   "confidence": 58,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 199,
+   "buyer": "B006",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 179,
+   "buyer": "B006",
+   "confidence": 71,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 112,
+   "buyer": "B006",
+   "confidence": 54,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 183,
+   "buyer": "B007",
+   "confidence": 79,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 112,
+   "buyer": "B007",
+   "confidence": 79,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 48,
+   "buyer": "B007",
+   "confidence": 60,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 173,
+   "buyer": "B007",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 184,
+   "buyer": "B007",
+   "confidence": 74,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 130,
+   "buyer": "B007",
+   "confidence": 53,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 172,
+   "buyer": "B007",
+   "confidence": 47,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 111,
+   "buyer": "B007",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 18,
+   "buyer": "B007",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 59,
+   "buyer": "B007",
+   "confidence": 74,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 174,
+   "buyer": "B007",
+   "confidence": 68,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 16,
+   "buyer": "B007",
+   "confidence": 50,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 61,
+   "buyer": "B008",
+   "confidence": 95,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 100,
+   "buyer": "B008",
+   "confidence": 79,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 138,
+   "buyer": "B008",
+   "confidence": 55,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 51,
+   "buyer": "B008",
+   "confidence": 94,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 199,
+   "buyer": "B008",
+   "confidence": 82,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S005",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 167,
+   "buyer": "B008",
+   "confidence": 52,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 151,
+   "buyer": "B008",
+   "confidence": 77,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S007",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 183,
+   "buyer": "B008",
+   "confidence": 47,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 87,
+   "buyer": "B008",
+   "confidence": 89,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 197,
+   "buyer": "B008",
+   "confidence": 87,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 48,
+   "buyer": "B008",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 186,
+   "buyer": "B008",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 116,
+   "buyer": "B009",
+   "confidence": 55,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 118,
+   "buyer": "B009",
+   "confidence": 62,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S002",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 71,
+   "buyer": "B009",
+   "confidence": 65,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 13,
+   "buyer": "B009",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 111,
+   "buyer": "B009",
+   "confidence": 62,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 124,
+   "buyer": "B009",
+   "confidence": 58,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 151,
+   "buyer": "B009",
+   "confidence": 57,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 15,
+   "buyer": "B009",
+   "confidence": 74,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S008",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 26,
+   "buyer": "B009",
+   "confidence": 76,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 40,
+   "buyer": "B009",
+   "confidence": 64,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 1,
+   "buyer": "B009",
+   "confidence": 41,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 102,
+   "buyer": "B009",
+   "confidence": 92,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S012",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 163,
+   "buyer": "B010",
+   "confidence": 86,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 41,
+   "buyer": "B010",
+   "confidence": 83,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 93,
+   "buyer": "B010",
+   "confidence": 73,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 155,
+   "buyer": "B010",
+   "confidence": 50,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 24,
+   "buyer": "B010",
+   "confidence": 86,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S005",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 109,
+   "buyer": "B010",
+   "confidence": 51,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 98,
+   "buyer": "B010",
+   "confidence": 82,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 2,
+   "buyer": "B010",
+   "confidence": 41,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 56,
+   "buyer": "B010",
+   "confidence": 93,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 126,
+   "buyer": "B010",
+   "confidence": 49,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 58,
+   "buyer": "B010",
+   "confidence": 60,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 101,
+   "buyer": "B010",
+   "confidence": 80,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 11,
+   "buyer": "B011",
+   "confidence": 40,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 14,
+   "buyer": "B011",
+   "confidence": 81,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 173,
+   "buyer": "B011",
+   "confidence": 86,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 68,
+   "buyer": "B011",
+   "confidence": 64,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S004",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 99,
+   "buyer": "B011",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 10,
+   "buyer": "B011",
+   "confidence": 82,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 110,
+   "buyer": "B011",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 117,
+   "buyer": "B011",
+   "confidence": 60,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 71,
+   "buyer": "B011",
+   "confidence": 54,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 25,
+   "buyer": "B011",
+   "confidence": 42,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 132,
+   "buyer": "B011",
+   "confidence": 45,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 163,
+   "buyer": "B011",
+   "confidence": 68,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 147,
+   "buyer": "B012",
+   "confidence": 68,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 168,
+   "buyer": "B012",
+   "confidence": 75,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 56,
+   "buyer": "B012",
+   "confidence": 52,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S003",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 155,
+   "buyer": "B012",
+   "confidence": 95,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 13,
+   "buyer": "B012",
+   "confidence": 50,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S005",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 41,
+   "buyer": "B012",
+   "confidence": 49,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 1,
+   "buyer": "B012",
+   "confidence": 91,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 17,
+   "buyer": "B012",
+   "confidence": 51,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 46,
+   "buyer": "B012",
+   "confidence": 95,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 54,
+   "buyer": "B012",
+   "confidence": 70,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S010",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 171,
+   "buyer": "B012",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 147,
+   "buyer": "B012",
+   "confidence": 51,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 125,
+   "buyer": "B013",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 181,
+   "buyer": "B013",
+   "confidence": 61,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 118,
+   "buyer": "B013",
+   "confidence": 70,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 195,
+   "buyer": "B013",
+   "confidence": 67,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S004",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 28,
+   "buyer": "B013",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 15,
+   "buyer": "B013",
+   "confidence": 54,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 51,
+   "buyer": "B013",
+   "confidence": 77,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 61,
+   "buyer": "B013",
+   "confidence": 49,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 104,
+   "buyer": "B013",
+   "confidence": 47,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 181,
+   "buyer": "B013",
+   "confidence": 69,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 143,
+   "buyer": "B013",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 122,
+   "buyer": "B013",
+   "confidence": 74,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S012",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 138,
+   "buyer": "B014",
+   "confidence": 79,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 110,
+   "buyer": "B014",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 159,
+   "buyer": "B014",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 121,
+   "buyer": "B014",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 85,
+   "buyer": "B014",
+   "confidence": 44,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S005",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 11,
+   "buyer": "B014",
+   "confidence": 48,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 177,
+   "buyer": "B014",
+   "confidence": 86,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S007",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 58,
+   "buyer": "B014",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 65,
+   "buyer": "B014",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 82,
+   "buyer": "B014",
+   "confidence": 43,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 29,
+   "buyer": "B014",
+   "confidence": 89,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S011",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 151,
+   "buyer": "B014",
+   "confidence": 82,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 186,
+   "buyer": "B015",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 113,
+   "buyer": "B015",
+   "confidence": 48,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 160,
+   "buyer": "B015",
+   "confidence": 76,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 114,
+   "buyer": "B015",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 100,
+   "buyer": "B015",
+   "confidence": 94,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 142,
+   "buyer": "B015",
+   "confidence": 50,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 192,
+   "buyer": "B015",
+   "confidence": 47,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 138,
+   "buyer": "B015",
+   "confidence": 89,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 21,
+   "buyer": "B015",
+   "confidence": 73,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 134,
+   "buyer": "B015",
+   "confidence": 61,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 54,
+   "buyer": "B015",
+   "confidence": 84,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 196,
+   "buyer": "B015",
+   "confidence": 77,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 163,
+   "buyer": "B016",
+   "confidence": 63,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S001",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 115,
+   "buyer": "B016",
+   "confidence": 91,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 149,
+   "buyer": "B016",
+   "confidence": 73,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 0,
+   "buyer": "B016",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 24,
+   "buyer": "B016",
+   "confidence": 67,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 138,
+   "buyer": "B016",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 99,
+   "buyer": "B016",
+   "confidence": 90,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 30,
+   "buyer": "B016",
+   "confidence": 79,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S008",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 19,
+   "buyer": "B016",
+   "confidence": 55,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 26,
+   "buyer": "B016",
+   "confidence": 73,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 123,
+   "buyer": "B016",
+   "confidence": 65,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 34,
+   "buyer": "B016",
+   "confidence": 69,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 99,
+   "buyer": "B017",
+   "confidence": 50,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 6,
+   "buyer": "B017",
+   "confidence": 49,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 198,
+   "buyer": "B017",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 21,
+   "buyer": "B017",
+   "confidence": 67,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S004",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 144,
+   "buyer": "B017",
+   "confidence": 77,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 183,
+   "buyer": "B017",
+   "confidence": 53,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 128,
+   "buyer": "B017",
+   "confidence": 75,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S007",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 148,
+   "buyer": "B017",
+   "confidence": 54,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 1,
+   "buyer": "B017",
+   "confidence": 72,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 55,
+   "buyer": "B017",
+   "confidence": 51,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 178,
+   "buyer": "B017",
+   "confidence": 45,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 139,
+   "buyer": "B017",
+   "confidence": 81,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S012",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 140,
+   "buyer": "B018",
+   "confidence": 51,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 189,
+   "buyer": "B018",
+   "confidence": 75,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 166,
+   "buyer": "B018",
+   "confidence": 77,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 72,
+   "buyer": "B018",
+   "confidence": 91,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 172,
+   "buyer": "B018",
+   "confidence": 65,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S005",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 110,
+   "buyer": "B018",
+   "confidence": 70,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S006",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 46,
+   "buyer": "B018",
+   "confidence": 71,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 182,
+   "buyer": "B018",
+   "confidence": 58,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 184,
+   "buyer": "B018",
+   "confidence": 72,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 86,
+   "buyer": "B018",
+   "confidence": 90,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 24,
+   "buyer": "B018",
+   "confidence": 91,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 23,
+   "buyer": "B018",
+   "confidence": 73,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 7,
+   "buyer": "B019",
+   "confidence": 61,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 62,
+   "buyer": "B019",
+   "confidence": 53,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 124,
+   "buyer": "B019",
+   "confidence": 91,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 90,
+   "buyer": "B019",
+   "confidence": 82,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 22,
+   "buyer": "B019",
+   "confidence": 63,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 93,
+   "buyer": "B019",
+   "confidence": 48,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 74,
+   "buyer": "B019",
+   "confidence": 62,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 0,
+   "buyer": "B019",
+   "confidence": 40,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S008",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 91,
+   "buyer": "B019",
+   "confidence": 48,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 61,
+   "buyer": "B019",
+   "confidence": 68,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 192,
+   "buyer": "B019",
+   "confidence": 53,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 141,
+   "buyer": "B019",
+   "confidence": 41,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 20,
+   "buyer": "B020",
+   "confidence": 95,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 128,
+   "buyer": "B020",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 53,
+   "buyer": "B020",
+   "confidence": 74,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 104,
+   "buyer": "B020",
+   "confidence": 62,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 4,
+   "buyer": "B020",
+   "confidence": 76,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 23,
+   "buyer": "B020",
+   "confidence": 62,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S006",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 135,
+   "buyer": "B020",
+   "confidence": 40,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 3,
+   "buyer": "B020",
+   "confidence": 85,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S008",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 8,
+   "buyer": "B020",
+   "confidence": 61,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 52,
+   "buyer": "B020",
+   "confidence": 68,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S010",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 37,
+   "buyer": "B020",
+   "confidence": 85,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 65,
+   "buyer": "B020",
+   "confidence": 94,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 100,
+   "buyer": "B021",
+   "confidence": 47,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 58,
+   "buyer": "B021",
+   "confidence": 45,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 168,
+   "buyer": "B021",
+   "confidence": 87,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 59,
+   "buyer": "B021",
+   "confidence": 64,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 153,
+   "buyer": "B021",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 139,
+   "buyer": "B021",
+   "confidence": 64,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 3,
+   "buyer": "B021",
+   "confidence": 56,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 136,
+   "buyer": "B021",
+   "confidence": 53,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 22,
+   "buyer": "B021",
+   "confidence": 69,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S009",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 131,
+   "buyer": "B021",
+   "confidence": 57,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S010",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 51,
+   "buyer": "B021",
+   "confidence": 48,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S011",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 69,
+   "buyer": "B021",
+   "confidence": 65,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S012",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 15,
+   "buyer": "B022",
+   "confidence": 95,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 78,
+   "buyer": "B022",
+   "confidence": 58,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 86,
+   "buyer": "B022",
+   "confidence": 65,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 24,
+   "buyer": "B022",
+   "confidence": 95,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 68,
+   "buyer": "B022",
+   "confidence": 85,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 198,
+   "buyer": "B022",
+   "confidence": 83,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S006",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 146,
+   "buyer": "B022",
+   "confidence": 61,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 177,
+   "buyer": "B022",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 44,
+   "buyer": "B022",
+   "confidence": 62,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 193,
+   "buyer": "B022",
+   "confidence": 48,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S010",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 193,
+   "buyer": "B022",
+   "confidence": 78,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S011",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 136,
+   "buyer": "B022",
+   "confidence": 84,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 191,
+   "buyer": "B023",
+   "confidence": 86,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 171,
+   "buyer": "B023",
+   "confidence": 82,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 58,
+   "buyer": "B023",
+   "confidence": 53,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 99,
+   "buyer": "B023",
+   "confidence": 83,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 105,
+   "buyer": "B023",
+   "confidence": 77,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 33,
+   "buyer": "B023",
+   "confidence": 44,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 135,
+   "buyer": "B023",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 120,
+   "buyer": "B023",
+   "confidence": 84,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 163,
+   "buyer": "B023",
+   "confidence": 91,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S009",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 127,
+   "buyer": "B023",
+   "confidence": 74,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S010",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 67,
+   "buyer": "B023",
+   "confidence": 92,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 144,
+   "buyer": "B023",
+   "confidence": 65,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S012",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 163,
+   "buyer": "B024",
+   "confidence": 53,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 160,
+   "buyer": "B024",
+   "confidence": 46,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S002",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 183,
+   "buyer": "B024",
+   "confidence": 65,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 68,
+   "buyer": "B024",
+   "confidence": 56,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 51,
+   "buyer": "B024",
+   "confidence": 40,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 73,
+   "buyer": "B024",
+   "confidence": 50,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 136,
+   "buyer": "B024",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 127,
+   "buyer": "B024",
+   "confidence": 76,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 81,
+   "buyer": "B024",
+   "confidence": 61,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S009",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 1,
+   "buyer": "B024",
+   "confidence": 84,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S010",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 129,
+   "buyer": "B024",
+   "confidence": 82,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 120,
+   "buyer": "B024",
+   "confidence": 85,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S012",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 151,
+   "buyer": "B025",
+   "confidence": 57,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S001",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 33,
+   "buyer": "B025",
+   "confidence": 70,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 58,
+   "buyer": "B025",
+   "confidence": 43,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 181,
+   "buyer": "B025",
+   "confidence": 75,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S004",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 14,
+   "buyer": "B025",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 77,
+   "buyer": "B025",
+   "confidence": 48,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S006",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 187,
+   "buyer": "B025",
+   "confidence": 71,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 92,
+   "buyer": "B025",
+   "confidence": 64,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 20,
+   "buyer": "B025",
+   "confidence": 74,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 155,
+   "buyer": "B025",
+   "confidence": 93,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 93,
+   "buyer": "B025",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 165,
+   "buyer": "B025",
+   "confidence": 75,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 14,
+   "buyer": "B026",
+   "confidence": 46,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 0,
+   "buyer": "B026",
+   "confidence": 64,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 127,
+   "buyer": "B026",
+   "confidence": 53,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 3
+  },
+  {
+   "activation_cost": 78,
+   "buyer": "B026",
+   "confidence": 86,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 161,
+   "buyer": "B026",
+   "confidence": 74,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S005",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 191,
+   "buyer": "B026",
+   "confidence": 79,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 76,
+   "buyer": "B026",
+   "confidence": 65,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 181,
+   "buyer": "B026",
+   "confidence": 57,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 86,
+   "buyer": "B026",
+   "confidence": 46,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 199,
+   "buyer": "B026",
+   "confidence": 86,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S010",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 112,
+   "buyer": "B026",
+   "confidence": 44,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 16,
+   "buyer": "B026",
+   "confidence": 87,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S012",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 140,
+   "buyer": "B027",
+   "confidence": 45,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 142,
+   "buyer": "B027",
+   "confidence": 48,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 129,
+   "buyer": "B027",
+   "confidence": 57,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 16,
+   "buyer": "B027",
+   "confidence": 83,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 37,
+   "buyer": "B027",
+   "confidence": 70,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 80,
+   "buyer": "B027",
+   "confidence": 87,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 86,
+   "buyer": "B027",
+   "confidence": 40,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 6
+  },
+  {
+   "activation_cost": 36,
+   "buyer": "B027",
+   "confidence": 60,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S008",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 172,
+   "buyer": "B027",
+   "confidence": 54,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 12
+  },
+  {
+   "activation_cost": 15,
+   "buyer": "B027",
+   "confidence": 89,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 190,
+   "buyer": "B027",
+   "confidence": 47,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S011",
+   "transport_cost_per_unit": 2
+  },
+  {
+   "activation_cost": 94,
+   "buyer": "B027",
+   "confidence": 59,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 113,
+   "buyer": "B028",
+   "confidence": 48,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 162,
+   "buyer": "B028",
+   "confidence": 70,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 166,
+   "buyer": "B028",
+   "confidence": 42,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 122,
+   "buyer": "B028",
+   "confidence": 88,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 150,
+   "buyer": "B028",
+   "confidence": 95,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 196,
+   "buyer": "B028",
+   "confidence": 58,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 157,
+   "buyer": "B028",
+   "confidence": 84,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 169,
+   "buyer": "B028",
+   "confidence": 50,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 10
+  },
+  {
+   "activation_cost": 68,
+   "buyer": "B028",
+   "confidence": 73,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 53,
+   "buyer": "B028",
+   "confidence": 54,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 199,
+   "buyer": "B028",
+   "confidence": 48,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 9,
+   "buyer": "B028",
+   "confidence": 55,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 0
+  },
+  {
+   "activation_cost": 91,
+   "buyer": "B029",
+   "confidence": 87,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 146,
+   "buyer": "B029",
+   "confidence": 52,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 108,
+   "buyer": "B029",
+   "confidence": 85,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 57,
+   "buyer": "B029",
+   "confidence": 91,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S004",
+   "transport_cost_per_unit": 4
+  },
+  {
+   "activation_cost": 113,
+   "buyer": "B029",
+   "confidence": 71,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 55,
+   "buyer": "B029",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 167,
+   "buyer": "B029",
+   "confidence": 67,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S007",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 88,
+   "buyer": "B029",
+   "confidence": 41,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 164,
+   "buyer": "B029",
+   "confidence": 73,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 13
+  },
+  {
+   "activation_cost": 136,
+   "buyer": "B029",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 125,
+   "buyer": "B029",
+   "confidence": 56,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S011",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 24,
+   "buyer": "B029",
+   "confidence": 84,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 18,
+   "buyer": "B030",
+   "confidence": 63,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S001",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 12,
+   "buyer": "B030",
+   "confidence": 71,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S002",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 166,
+   "buyer": "B030",
+   "confidence": 62,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S003",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 51,
+   "buyer": "B030",
+   "confidence": 66,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S004",
+   "transport_cost_per_unit": 11
+  },
+  {
+   "activation_cost": 147,
+   "buyer": "B030",
+   "confidence": 47,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S005",
+   "transport_cost_per_unit": 9
+  },
+  {
+   "activation_cost": 119,
+   "buyer": "B030",
+   "confidence": 91,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S006",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 97,
+   "buyer": "B030",
+   "confidence": 65,
+   "legal": 0,
+   "legal_score": 0,
+   "supplier": "S007",
+   "transport_cost_per_unit": 1
+  },
+  {
+   "activation_cost": 118,
+   "buyer": "B030",
+   "confidence": 41,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S008",
+   "transport_cost_per_unit": 5
+  },
+  {
+   "activation_cost": 70,
+   "buyer": "B030",
+   "confidence": 42,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S009",
+   "transport_cost_per_unit": 14
+  },
+  {
+   "activation_cost": 180,
+   "buyer": "B030",
+   "confidence": 94,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S010",
+   "transport_cost_per_unit": 8
+  },
+  {
+   "activation_cost": 75,
+   "buyer": "B030",
+   "confidence": 91,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S011",
+   "transport_cost_per_unit": 7
+  },
+  {
+   "activation_cost": 102,
+   "buyer": "B030",
+   "confidence": 78,
+   "legal": 1,
+   "legal_score": 100,
+   "supplier": "S012",
+   "transport_cost_per_unit": 2
+  }
+ ],
+ "min_lot": 1,
+ "name": "Syntheticka sit CZ 30x12",
+ "prices": [
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S001",
+   "unit_price": 50
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S001",
+   "unit_price": 50
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S001",
+   "unit_price": 50
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S002",
+   "unit_price": 91
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S002",
+   "unit_price": 99
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S002",
+   "unit_price": 106
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S003",
+   "unit_price": 120
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S003",
+   "unit_price": 88
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S003",
+   "unit_price": 86
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S004",
+   "unit_price": 83
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S004",
+   "unit_price": 105
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S004",
+   "unit_price": 101
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S005",
+   "unit_price": 116
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S005",
+   "unit_price": 89
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S005",
+   "unit_price": 110
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S006",
+   "unit_price": 82
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S006",
+   "unit_price": 84
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S006",
+   "unit_price": 94
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S007",
+   "unit_price": 97
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S007",
+   "unit_price": 84
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S007",
+   "unit_price": 104
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S008",
+   "unit_price": 98
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S008",
+   "unit_price": 88
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S008",
+   "unit_price": 107
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S009",
+   "unit_price": 103
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S009",
+   "unit_price": 115
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S009",
+   "unit_price": 91
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S010",
+   "unit_price": 87
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S010",
+   "unit_price": 116
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S010",
+   "unit_price": 115
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S011",
+   "unit_price": 81
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S011",
+   "unit_price": 87
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S011",
+   "unit_price": 105
+  },
+  {
+   "category": "energeticke_uspory",
+   "supplier": "S012",
+   "unit_price": 81
+  },
+  {
+   "category": "recyklovatelne_obaly",
+   "supplier": "S012",
+   "unit_price": 84
+  },
+  {
+   "category": "emisni_data",
+   "supplier": "S012",
+   "unit_price": 111
+  }
+ ],
+ "projects": [
+  {
+   "buyers": [
+    "B002",
+    "B003",
+    "B004"
+   ],
+   "id": "P1",
+   "synergy_value": {
+    "S002": 400,
+    "S003": 250
+   }
+  }
+ ],
+ "region": "CZ",
+ "sector": "mixed",
+ "suppliers": [
+  {
+   "id": "S001",
+   "risk": "VERY_HIGH"
+  },
+  {
+   "id": "S002",
+   "risk": "MEDIUM"
+  },
+  {
+   "id": "S003",
+   "risk": "MEDIUM"
+  },
+  {
+   "id": "S004",
+   "risk": "VERY_HIGH"
+  },
+  {
+   "id": "S005",
+   "risk": "LOW"
+  },
+  {
+   "id": "S006",
+   "risk": "VERY_LOW"
+  },
+  {
+   "id": "S007",
+   "risk": "VERY_LOW"
+  },
+  {
+   "id": "S008",
+   "risk": "VERY_LOW"
+  },
+  {
+   "id": "S009",
+   "risk": "VERY_HIGH"
+  },
+  {
+   "id": "S010",
+   "risk": "VERY_HIGH"
+  },
+  {
+   "id": "S011",
+   "risk": "VERY_HIGH"
+  },
+  {
+   "id": "S012",
+   "risk": "VERY_LOW"
+  }
+ ],
+ "synthetic": true
+}
