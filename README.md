@@ -59,3 +59,25 @@ python -m clale_core.enoe --ado data/SYNTHETIC/enoe_ado_example.json       # ADO
 - MOST: SEI z EE, RE, FE, OE, IE; RE < RE_min (60) ⇒ BLOCK. NNV (nediskontované „NPV“), Φ(G) bez dvojího započtení.
 - DAgI = Demand Aggregation Index (DAI zůstává Data Availability Index).
 - Migrace 002: tabulky sítě s auditní historií a triggery pro invarianty 10 a 11; zároveň opravuje D8.
+
+## T-001 v5: RHE 1.3 AENF (návrh nových ekonomických struktur, offline)
+
+```bash
+python -m clale_core.aenf_synthetic data/SYNTHETIC/pilot_50.json     # pilot z oddílu XIV (SYNTHETIC)
+python -m clale_core.aenf --pilot data/SYNTHETIC/pilot_50.json [--store]
+```
+
+- Mezery (ECONOMIC_GAP_OBJECT), komplementarita ECoI (= ECI z RHE 1.3, přejmenováno kvůli ECI z RHE 1.1).
+- Varianty A–E (A centrální integrátor, B decentralizovaná síť, C regionální klastr, D sdílená infrastruktura,
+  E finančně koordinovaný ekosystém – pořadí podle oddílu III a zadání), Ω(S) > 0 s tvrdými omezeními (Legal, Capacity ≥ Demand, Financial, ParticipantViability ≥ 50,
+  nezbytný účastník přínos ≥ náklad + vnější možnost, EvidenceQuality ≥ 60, NodeCapacity: žádný uzel nad svou
+  kapacitou v celých projektech, AllMembersConnected: člen bez vztahu do struktury nepatří), Pareto množina přes 6 cílů.
+  Každé přidělení projektu (dodavatel, specialista, ověřovatel → podnik) je vztah, který kontroluje Legal;
+  zakázaná dvojice se nepřidělí. Regionalita = podíl přidělených projektových vztahů uvnitř regionu.
+  V pilotu je Pareto A, B, C.
+- EPE profily účasti, NVD (Shapley přesně do 12 hráčů, jinak Monte Carlo se semínkem) i marginální příspěvek v(N) − v(N∖{i});
+  obě metody se ukládají zvlášť (method SHAPLEY / MARGINAL) a nesčítají se. Kredity a odměny v DB zatím neexistují (až RHE 1.4),
+  5 oddělených kategorií hodnoty. NFP jen jako evidence mandátu: bez hodnoty, nevýhradní, odměna jen smlouvou.
+- MOST 2.0: regulatorní brána mimo průměr, NFS = průměr EE, OE, NE, CE, IE, SE; pásma 90/75/60/40.
+- Potvrzené mezery (DETECTED) se počítají bez PREDICTED a REJECTED údajů; predikovaná poptávka jde jen do
+  scénářové mezery (PREDICTED). Predikovaný účastník vede jen ke scénáři (nikdy READY). Nikdo se neoslovuje: účastníci zůstávají CANDIDATE.

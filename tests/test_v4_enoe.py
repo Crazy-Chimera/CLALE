@@ -446,7 +446,7 @@ def test_d8_migration_002_repairs_old_trigger():
         with pytest.raises(psycopg.Error):
             ciod.run(con, ciod.load_world(str(DATA)))         # starý trigger: nový ciod spadne
         con.rollback()
-        assert pg.migrate(con) == ["002_enoe.sql"]
+        assert pg.migrate(con) == ["002_enoe.sql", "003_aenf.sql"]
         src = con.execute("SELECT prosrc FROM pg_proc WHERE proname = 'check_confirmed_exposure'").fetchone()["prosrc"]
         assert "regulation scope [" in src
         res = ciod.run(con, ciod.load_world(str(DATA)))
@@ -636,7 +636,7 @@ def test_k1_6_d8_old_db_gets_null_checks_and_bypass_refused():
         con.commit()
         assert not con.execute("SELECT 1 FROM pg_constraint WHERE conname = "
                                "'entity_regulatory_exposure_evidence_ids_check'").fetchone()
-        assert pg.migrate(con) == ["002_enoe.sql"]
+        assert pg.migrate(con) == ["002_enoe.sql", "003_aenf.sql"]
         for t in ("entity_regulatory_exposure", "supplier_offers"):
             assert con.execute("SELECT 1 FROM pg_constraint WHERE conname = %s", (t + "_evidence_ids_check",)).fetchone()
         ciod.run(con, ciod.load_world(str(DATA)))
@@ -1013,3 +1013,14 @@ def test_k4_2_re_equal_to_re_min_is_not_blocked(x):
                                         (22983826655378.473, 22983826655378.473)])
 def test_k4_floor6(x, expected):
     assert enoe._floor6(x) == expected
+
+
+# --- Kontrolor v5, kolo 1: drobné opravy v4 -------------------------------------------------------------------
+@pytest.mark.parametrize("x", [1e22, 1e100, 1.7976931348623157e308])
+def test_k5_10_floor6_huge_values(x):
+    assert enoe._floor6(x) <= x
+
+
+def test_k5_11_re_min_with_more_than_6_decimals_rejected():
+    with pytest.raises(ValueError, match="6 decimal"):
+        enoe.most_equilibrium({"EE": 1, "RE": 70, "FE": 1, "OE": 1, "IE": 1}, re_min=60.0000000001)
