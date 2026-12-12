@@ -126,3 +126,43 @@ def most_gate(checks: dict[str, bool]) -> GateResult:
 
 def ops(scores: dict[str, float]) -> float:
     return weighted(OPS_W, scores)
+
+
+# --- RHE 1.1, oddíl IX: EOS, OPC, AP a pásma priority ---------------------------------------
+EOS_W = {"FDI": 0.20, "EPI": 0.15, "RIS": 0.15, "EGI": 0.15, "SNS": 0.15, "PFS": 0.10, "SCS": 0.10}
+ALL_WEIGHTS["EOS"] = EOS_W
+BANDS = ((85.0, "P1"), (70.0, "P2"), (50.0, "P3"), (30.0, "P4"), (0.0, "P5"))
+BLOCKED_BAND = "BLOCKED"
+
+
+def eos(scores: dict[str, float]) -> float:
+    """Economic Opportunity Score (0–100)."""
+    return weighted(EOS_W, scores)
+
+
+def activation_priority(eos_value: float, opc_value: float) -> float:
+    """AP = EOS × OPC / 100. Obě vstupní hodnoty musí být konečná čísla 0–100, takže AP ≤ EOS."""
+    for name, v in (("EOS", eos_value), ("OPC", opc_value)):
+        if not 0 <= v <= 100:  # NaN podmínku nesplní
+            raise ValueError(f"{name}={v} is outside 0–100")
+    return eos_value * opc_value / 100
+
+
+def priority_band(ap: float, blocked: bool) -> str:
+    """Pásmo P1–P5 podle AP. Právní nepřípustnost nebo zásadní datový konflikt = BLOCKED bez ohledu na AP."""
+    if blocked:
+        return BLOCKED_BAND
+    if not 0 <= ap <= 100:
+        raise ValueError(f"AP={ap} is outside 0–100")
+    return next(name for limit, name in BANDS if ap >= limit)
+
+
+def equilibrium_status(gate: GateResult, major_data_conflict: bool) -> str:
+    """MOST EQUILIBRIUM pro RHE 1.1: BLOCKED (právní STOP nebo zásadní datový konflikt), REVIEW, PASS."""
+    if gate.status == "STOP" or major_data_conflict:
+        return "BLOCKED"
+    return gate.status
+
+
+REGULATORY_STATUS = {"RS0": "UNKNOWN", "RS1": "UNKNOWN", "RS2": "POSSIBLE", "RS3": "LIKELY", "RS4": "CONFIRMED",
+                     "RS5": "CONFIRMED"}
