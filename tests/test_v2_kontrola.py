@@ -153,3 +153,85 @@ def test_d5_cli_makes_no_socket_calls(tmp_path):
     r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "SOCKET" not in r.stdout + r.stderr
+
+
+# --- 2. kolo Kontrolora ---------------------------------------------------------------
+def _stop_world():
+    w = cycle.load_world(str(DATA))
+    for sig in w["buyer_signals"].values():
+        sig["most"]["legal"] = False
+    return w
+
+
+def test_n1_all_stop_run_overwrites_old_map(tmp_path):
+    out = tmp_path / "radary"
+    cycle.write_reports(str(out), cycle.research_hacker_cycle(db.connect(str(tmp_path / "a.db")),
+                                                              cycle.load_world(str(DATA))))
+    assert len((out / "company_opportunity_map.csv").read_text(encoding="utf-8").splitlines()) > 1
+    written = cycle.write_reports(str(out), cycle.research_hacker_cycle(db.connect(str(tmp_path / "b.db")),
+                                                                        _stop_world()))
+    assert len(written) == 7 and len(list(out.glob("*.csv"))) == 7
+    lines = (out / "company_opportunity_map.csv").read_text(encoding="utf-8").splitlines()
+    assert lines == [",".join(cycle.OPP_FIELDS)]
+
+
+def test_n2_rs4_with_scope_evidence_of_other_regulation_rejected(con):
+    ev = next(r for r in db.current(con, "evidence_records") if r["key"].startswith("EV-SCOPE-"))
+    reg = next(x for x in ("EED", "PPWR", "CBAM") if f" {x} " not in ev["claim"])
+    with pytest.raises(sqlite3.IntegrityError, match="evidence"):
+        _exposure(con, entity_key=ev["entity_key"], regulation_key=reg, rs_class="RS4", scope_evidence_key=ev["key"],
+                  label="VERIFIED")
+
+
+def test_n3_uci_verification_status_never_fact(con):
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "entity_fundamentals", "B004:uci_x", dict(P, verification_status="VERIFIED"), entity_key="B004",
+               metric="uci_x", value=1.0, label="PREDICTED", evidence_key="EV-B004")
+
+
+@pytest.mark.parametrize("blank", ["\t", "\n", "\xa0", " \t\xa0 "])
+@pytest.mark.parametrize("field", ["source_id", "retrieved_at", "raw_record_hash"])
+def test_n4_whitespace_provenance_rejected(con, field, blank):
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "product_categories", "PC-X", dict(P, **{field: blank}), name="x")
+
+
+@pytest.mark.parametrize("vs", ["verified", "Confirmed", "OK"])
+def test_n5_verification_status_is_enumerated(con, vs):
+    with pytest.raises(sqlite3.IntegrityError):
+        _exposure(con, vs=vs)
+
+
+def test_n6_opportunity_scores_and_confidence_in_range(con):
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "opportunity_scores", "OS-X", P, opportunity_key="OP-B004", component="EGI", value=500.0)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "demand_predictions", "DP-X", P, entity_key="B004", demand_category="c",
+               prediction_horizon="0-6", fdi=50.0, probability=0.5, purchase_probability=0.2,
+               confidence_score=500.0, model_version="t", label="PREDICTED", evidence_key="EV-B004")
+
+
+@pytest.mark.parametrize("missing", ["valid_from", "evidence_key"])
+def test_n7_relationship_needs_validity_and_evidence(con, missing):
+    prov = dict(P, valid_from="2026-12-12")
+    cols = dict(source_key="S001", target_key="B004", relationship_type="SUPPLIES_TO", confidence=50.0,
+                label="PREDICTED", evidence_key="EV-B004")
+    if missing == "valid_from":
+        prov.pop("valid_from")
+    else:
+        cols.pop("evidence_key")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "entity_relationships", "R-X", prov, **cols)
+
+
+def test_n8_cli_reports_files_actually_written(tmp_path):
+    import json
+    w = _stop_world()
+    (tmp_path / "in").mkdir()
+    (tmp_path / "in" / "world.json").write_text(json.dumps(w), encoding="utf-8")
+    r = subprocess.run([sys.executable, "-m", "clale_core.cycle", "--db", str(tmp_path / "c.db"), "--input",
+                        str(tmp_path / "in"), "--out", str(tmp_path / "o")], cwd=tmp_path, capture_output=True,
+                       text=True, env={"PYTHONPATH": str(ROOT)})
+    assert r.returncode == 0, r.stderr
+    n = len(list((tmp_path / "o").glob("*.csv")))
+    assert n == 7 and r.stdout.startswith(f"{n} radarů")

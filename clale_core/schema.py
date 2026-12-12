@@ -12,9 +12,14 @@ from .rhe import RELATIONSHIP_TYPES
 FACT = "('CONFIRMED', 'VERIFIED')"
 HORIZON_VALUES = ("0-6", "6-12", "12-24", "24-60", "BEYOND_60")
 # skóre na škále 0–100, které databáze hlídá (invariant 8)
-SCORE_COLUMNS = {"entity_regulatory_exposure": ("ris",), "demand_predictions": ("fdi",), "suppliers": ("scs",),
+SCORE_COLUMNS = {"entity_regulatory_exposure": ("ris",), "demand_predictions": ("fdi", "confidence_score"),
+                 "suppliers": ("scs",), "opportunity_scores": ("value",),
                  "market_gaps": ("egi",), "opportunities": ("ops",), "entity_relationships": ("confidence",),
                  "synergy_networks": ("sns",)}
+VERIFICATION_STATUSES = ("UNVERIFIED", "PARTIALLY_VERIFIED", "VERIFIED", "CONFIRMED", "PREDICTED", "REJECTED",
+                         "SYNTHETIC")
+# bílé znaky, které se v povinném poli nepočítají jako hodnota (mezera, \t, \n, \v, \f, \r, NBSP)
+BLANK = "' ' || char(9, 10, 11, 12, 13, 160)"
 SCOPE_CLAIM = "regulation scope:"  # důkaz působnosti předpisu má claim s touto předponou
 
 PROVENANCE = ("source_id TEXT NOT NULL", "source_url TEXT", "retrieved_at TEXT NOT NULL", "published_at TEXT",
@@ -81,8 +86,10 @@ def ddl() -> str:
     out = []
     for name, cols in TABLES.items():
         col_sql = ",\n  ".join([*cols, *PROVENANCE])
-        checks = (",\n  CHECK (length(trim(source_id)) > 0 AND length(trim(retrieved_at)) > 0"
-                  " AND length(trim(raw_record_hash)) > 0)")
+        checks = "".join(f",\n  CHECK (trim({c}, {BLANK}) <> '')"
+                         for c in ("source_id", "retrieved_at", "raw_record_hash"))
+        vs = ", ".join(f"'{v}'" for v in VERIFICATION_STATUSES)
+        checks += f",\n  CHECK (verification_status IS NULL OR verification_status IN ({vs}))"
         for col in SCORE_COLUMNS.get(name, ()):
             checks += f",\n  CHECK ({col} >= 0 AND {col} <= 100)"
         if any(c.startswith("label ") for c in cols):
@@ -99,10 +106,13 @@ def ddl() -> str:
             hz = ", ".join(f"'{h}'" for h in HORIZON_VALUES)
             checks += f",\n  CHECK (horizon IN ({hz}))"
         if name == "entity_fundamentals":  # UCI je vždy predikce
-            checks += ",\n  CHECK (metric NOT LIKE 'uci\\_%' ESCAPE '\\' OR label IN ('PREDICTED', 'UNKNOWN'))"
+            checks += (",\n  CHECK (metric NOT LIKE 'uci\\_%' ESCAPE '\\' OR (label IN ('PREDICTED', 'UNKNOWN')"
+                       f" AND COALESCE(verification_status, '') NOT IN {FACT}))")
         if name == "entity_relationships":
             rt = ", ".join(f"'{t}'" for t in RELATIONSHIP_TYPES)
             checks += f",\n  CHECK (relationship_type IN ({rt}))"
+            checks += (f",\n  CHECK (valid_from IS NOT NULL AND evidence_key IS NOT NULL"
+                       f" AND trim(valid_from, {BLANK}) <> '' AND trim(evidence_key, {BLANK}) <> '')")
         if name == "supplier_capacities":
             checks += ",\n  CHECK (capacity_class IN ('NONE', 'C0', 'C1', 'C2'))"
             checks += ",\n  CHECK (capacity_class <> 'C2' OR confirmed_by_supplier = 1)"
@@ -138,7 +148,7 @@ BEGIN SELECT RAISE(ABORT, 'credits: economic credits are not enabled in T-001');
     out.append(f"""CREATE TRIGGER exposure_scope_evidence_exists BEFORE INSERT ON entity_regulatory_exposure
 WHEN NEW.rs_class IN ('RS4', 'RS5')
  AND NOT EXISTS (SELECT 1 FROM evidence_records WHERE key = NEW.scope_evidence_key
-                 AND entity_key = NEW.entity_key AND claim LIKE '{SCOPE_CLAIM}%')
+                 AND entity_key = NEW.entity_key AND claim LIKE '{SCOPE_CLAIM} ' || NEW.regulation_key || ' %')
 BEGIN SELECT RAISE(ABORT, 'evidence: RS4/RS5 without scope evidence record of the same entity'); END;""")
     for name in EVIDENCE_GATED:
         same = f" AND {SAME_ENTITY[name]}" if name in SAME_ENTITY else ""

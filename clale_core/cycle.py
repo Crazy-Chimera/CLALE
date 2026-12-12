@@ -188,22 +188,40 @@ def research_hacker_cycle(con, world: dict) -> dict[str, list[dict]]:
     return {"radars": radars, "audit": audit}
 
 
-def _write_csv(path: str, rows: list[dict]) -> None:
-    if not rows:  # prázdný výstup se nezapisuje, aby nevznikl soubor bez hlavičky
-        return
+OPP_FIELDS = ("entity", "region", "OPS", "gate", "failed_checks", "DAI", "EPI_label", "FDI", "EPI", "RIS", "SNS",
+              "PFS", "OPC", "EGI")
+# pevné hlavičky: i prázdný radar se zapíše (přepíše starý soubor), aby ve složce nezůstala stará data
+FIELDS = {
+    "company_opportunity_map": OPP_FIELDS,
+    "regulatory_exposure_radar": ("entity", "regulation", "RIS", "RS", "legal_obligation_confirmed"),
+    "future_demand_radar": ("entity", "category", "horizon", "FDI", "p_need", "p_purchase", "label"),
+    "product_opportunity_finder": ("entity", "category", "best_product", "PFS"),
+    "supplier_capacity_map": ("supplier", "category", "regions", "capacity", "capacity_class", "SCS"),
+    "economic_gap_radar": ("category", "region", "horizon", "predicted_demand", "verified_supply_C2", "EGI"),
+    "synergy_network_map": ("network", "members", "SNS", "relationship", "label"),
+    "entity_resolution_audit": ("a", "b", "ems", "decision", "conflicts"),
+    "stopped_opportunities": OPP_FIELDS,
+}
+
+
+def _write_csv(path: str, name: str, rows: list[dict]) -> None:
     with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w = csv.DictWriter(f, fieldnames=FIELDS[name])  # řádek s jiným sloupcem = chyba (ValueError)
         w.writeheader()
         w.writerows(rows)
 
 
-def write_reports(out_dir: str, reports: dict) -> None:
-    """7 radarů do out_dir, auditní výstupy do out_dir/audit/."""
+def write_reports(out_dir: str, reports: dict) -> list[str]:
+    """7 radarů do out_dir, auditní výstupy do out_dir/audit/. Vrací cesty zapsaných radarů."""
     os.makedirs(os.path.join(out_dir, "audit"), exist_ok=True)
+    written = []
     for name, rows in reports["radars"].items():
-        _write_csv(os.path.join(out_dir, f"{name}.csv"), rows)
+        path = os.path.join(out_dir, f"{name}.csv")
+        _write_csv(path, name, rows)
+        written.append(path)
     for name, rows in reports["audit"].items():
-        _write_csv(os.path.join(out_dir, "audit", f"{name}.csv"), rows)
+        _write_csv(os.path.join(out_dir, "audit", f"{name}.csv"), name, rows)
+    return written
 
 
 def main(argv=None) -> None:
@@ -213,8 +231,8 @@ def main(argv=None) -> None:
     ap.add_argument("--out", default="radary", help="složka pro 7 radarů (výchozí: radary/)")
     a = ap.parse_args(argv)
     reports = research_hacker_cycle(db.connect(a.db), load_world(a.input))
-    write_reports(a.out, reports)
-    print(f"{len(reports['radars'])} radarů -> {a.out}, audit -> {os.path.join(a.out, 'audit')}")
+    written = write_reports(a.out, reports)
+    print(f"{len(written)} radarů -> {a.out}, audit -> {os.path.join(a.out, 'audit')}")
 
 
 if __name__ == "__main__":
