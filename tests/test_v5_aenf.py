@@ -1,5 +1,6 @@
 """T-001 v5: RHE 1.3 AENF – invarianty 12–15, ECoI, mezery, Pareto, EPE, NVD/Shapley, NFP, MOST 2.0, NFS, DB 003."""
 import copy
+import inspect
 import io
 import json
 import math
@@ -539,13 +540,13 @@ def test_k1_6_different_input_can_be_stored_in_same_db(pg_db):
     stored = {r["external"]: float(r["v"]) for r in pg_db.execute(
         """SELECT c.external_ref AS external, r.contribution_value AS v FROM contribution_records r
            JOIN structure_candidates c ON c.structure_id = r.structure_id AND c.entity_id = r.entity_id
-           WHERE r.structure_id = %s""", (sid,))}
+           WHERE r.structure_id = %s AND r.method = 'SHAPLEY'""", (sid,))}
     assert stored == pytest.approx({c["participant"]: c["value"] for c in out2["nvd"]["A"]["contributions"]})
 
 
 def test_k2_6_seed_is_not_part_of_structure_id_and_second_seed_is_refused(pg_db):
     """Kontrolor k2/6: stejný vstup s jiným semínkem nesmí vytvořit druhou kopii struktury a příspěvků."""
-    assert aenf.structure_id("h" * 64, "A", 1, 10) == aenf.structure_id("h" * 64, "A", 7, 200)
+    assert list(inspect.signature(aenf.structure_id).parameters) == ["h", "key"]
     aenf.store(pg_db, PILOT, OUT)
     with pytest.raises(ValueError):
         aenf.store(pg_db, PILOT, aenf.run(PILOT, seed=7))
@@ -668,3 +669,88 @@ def test_k2_5_self_pair_refused(field):
     q[field] = [["M01", "M01"]]
     with pytest.raises(ValueError, match="same participant"):
         aenf.run(q)
+
+
+# --- Kontrolor, 3. kolo --------------------------------------------------------------------------------------
+PERMIT = """INSERT INTO network_formation_permits (structure_id, permit_code, permit_type, mandate_scope,
+    exclusivity_status, contractual_status, valid_until, status) VALUES (%s, 'NFP-2027-DEADBEEF-A', 'NFP-A', 's',
+    'NON_EXCLUSIVE', 'SEPARATE_CONTRACT_REQUIRED', '2027-12-31', 'RECORDED')"""
+
+
+@pytest.mark.parametrize("isolation", ["READ COMMITTED", "REPEATABLE READ", "SERIALIZABLE"])
+@pytest.mark.parametrize("order", ["permit_first", "contribution_first"])
+def test_k3_3_concurrent_permit_and_referencing_contribution(pg_db, isolation, order):
+    """Invariant 14 i při souběhu: NFP a příspěvek s odkazem na něj nesmí být v DB oba."""
+    from test_v4_enoe import _race
+    sid = _structure(pg_db)
+    e = _cand(pg_db, sid)
+    pg_db.commit()
+    p_args = (sid,)
+    c_args = (sid, e, "CONTRIBUTION_VALUE", "DIRECT", "k", "mandate DEADBEEF", "VERIFIED", "2027-01-01")
+    if order == "permit_first":
+        errors = _race(pg_db.info.dsn, isolation, PERMIT, p_args, CONTRIB, c_args)
+    else:
+        errors = _race(pg_db.info.dsn, isolation, CONTRIB, c_args, PERMIT, p_args)
+    assert len(errors) == 1
+    n_p = pg_db.execute("SELECT count(*) AS n FROM network_formation_permits").fetchone()["n"]
+    n_c = pg_db.execute("SELECT count(*) AS n FROM contribution_records").fetchone()["n"]
+    assert n_p + n_c == 1
+
+
+def test_k3_3_nfp_guard_only_from_trigger(pg_db):
+    for sql in ("INSERT INTO nfp_reference_guard (guard_key) VALUES ('nfp')",
+                "UPDATE nfp_reference_guard SET touched = 0", "DELETE FROM nfp_reference_guard",
+                "TRUNCATE nfp_reference_guard"):
+        pg_db.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error):
+            pg_db.execute(sql)
+        pg_db.execute("ROLLBACK TO SAVEPOINT s")
+    pg_db.rollback()
+
+
+def test_k3_1_nvd_has_marginal_and_shapley_and_both_are_stored(pg_db):
+    for key, d in OUT["nvd"].items():
+        s = _s(OUT, key)
+        m = {c["participant"]: c["value"] for c in d["marginal_contributions"]}
+        assert set(m) == set(s["members"])
+        v = aenf.coalition_value(PILOT, s["variant"])
+        p = s["members"][0]
+        assert m[p] == pytest.approx(v(frozenset(s["members"])) - v(frozenset(s["members"]) - {p}), abs=1e-6)
+    aenf.store(pg_db, PILOT, OUT)
+    rows = pg_db.execute("""SELECT r.structure_id, r.method, count(*) AS n FROM contribution_records r
+        GROUP BY 1, 2""").fetchall()
+    methods = {}
+    for r in rows:
+        methods.setdefault(r["structure_id"], {})[r["method"]] = r["n"]
+    assert methods and all(set(m) == {"SHAPLEY", "MARGINAL"} and m["SHAPLEY"] == m["MARGINAL"]
+                           for m in methods.values())
+
+
+MINI = {"valid_until": "2027-12-31T00:00:00", "participants": [
+    {"id": "T1", "kind": "tech_supplier", "region": "R", "legal_ok": True, "evidence_status": "VERIFIED",
+     "has": {"energy_tech": 1}},
+    {"id": "P1", "kind": "manufacturer", "region": "R", "legal_ok": True, "evidence_status": "PREDICTED",
+     "needs": {"energy_tech": 5}}]}
+
+
+@pytest.mark.parametrize("ev", ["PREDICTED", "REJECTED"])
+def test_k3_2_predicted_or_rejected_need_never_in_detected_gap(ev):
+    q = copy.deepcopy(MINI)
+    q["participants"][1]["evidence_status"] = ev
+    g = aenf.gaps(q)
+    det = [x for x in g if x["status"] == "DETECTED"]
+    assert [(x["opportunity_type"], x["quantity"], x["source_refs"]) for x in det] == \
+        [("SUPPLY_WITHOUT_DEMAND", 1.0, ["T1"])]
+    pred = [x for x in g if x["status"] == "PREDICTED"]
+    assert (pred == []) if ev == "REJECTED" else \
+        [(x["opportunity_type"], x["quantity"]) for x in pred] == [("DEMAND_WITHOUT_SUPPLY", 4.0)]
+
+
+def test_k3_2_pilot_detected_gaps_ignore_predicted_participants():
+    conf = copy.deepcopy(PILOT)
+    conf["participants"] = [p for p in conf["participants"] if p["evidence_status"] not in ("PREDICTED", "REJECTED")]
+    det = sorted((g["capability"], g["opportunity_type"], g["quantity"]) for g in aenf.gaps(PILOT)
+                 if g["status"] == "DETECTED")
+    det_conf = sorted((g["capability"], g["opportunity_type"], g["quantity"]) for g in aenf.gaps(conf)
+                      if g["status"] == "DETECTED")
+    assert det == det_conf

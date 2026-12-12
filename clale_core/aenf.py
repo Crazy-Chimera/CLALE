@@ -95,27 +95,20 @@ def validate(pilot: dict) -> None:
 GAP_TYPE = {"verification": "MISSING_VERIFICATION", "finance": "MISSING_FINANCE"}
 
 
-def gaps(pilot: dict) -> list[dict]:
-    """Mezery: poptávka bez nabídky, nabídka bez poptávky, chybějící role, nevyužitá kapacita.
-
-    Každá mezera má zdroje (ID účastníků), platnost a jistotu. Mezera jen z predikovaných údajů je PREDICTED.
-    """
+def _gap_rows(pilot: dict, participants: list[dict], status: str, label: str) -> list[dict]:
     has, needs = defaultdict(float), defaultdict(float)
     src_has, src_need = defaultdict(list), defaultdict(list)
-    pred = defaultdict(lambda: True)
     quality = defaultdict(list)
-    for p in pilot["participants"]:
+    for p in participants:
         for k, q in p.get("has", {}).items():
             has[k] += q
             src_has[k].append(p["id"])
-            pred[k] &= p.get("evidence_status") == "PREDICTED"
             quality[k].append(p.get("evidence_quality", 0))
         for k, q in p.get("needs", {}).items():
             needs[k] += q
             src_need[k].append(p["id"])
-            pred[k] &= p.get("evidence_status") == "PREDICTED"
             quality[k].append(p.get("evidence_quality", 0))
-    out = []
+    out = {}
     for k in sorted(set(has) | set(needs)):
         h, n = has[k], needs[k]
         if n > h:
@@ -125,13 +118,31 @@ def gaps(pilot: dict) -> list[dict]:
             typ, amount = "SUPPLY_WITHOUT_DEMAND", h - n
         else:
             continue
-        out.append({"capability": k, "opportunity_type": typ, "quantity": round(amount, 6),
-                    "description": f"{k}: needs {n:g}, has {h:g}",
-                    "source_refs": sorted(src_has[k] + src_need[k]),
-                    "certainty": round(sum(quality[k]) / len(quality[k]), 6),
-                    "status": "PREDICTED" if pred[k] else "DETECTED",
-                    "valid_until": pilot["valid_until"]})
-    for p in pilot["participants"]:
+        out[k] = {"capability": k, "opportunity_type": typ, "quantity": round(amount, 6),
+                  "description": f"{k}: needs {n:g}, has {h:g}{label}",
+                  "source_refs": sorted(src_has[k] + src_need[k]),
+                  "certainty": round(sum(quality[k]) / len(quality[k]), 6),
+                  "status": status, "valid_until": pilot["valid_until"]}
+    return out
+
+
+def gaps(pilot: dict) -> list[dict]:
+    """Mezery: poptávka bez nabídky, nabídka bez poptávky, chybějící role, nevyužitá kapacita.
+
+    DETECTED mezery se počítají jen z účastníků, kteří nejsou PREDICTED ani REJECTED. Predikovaná poptávka
+    a kapacita nikdy nemění potvrzenou mezeru: jde jen do samostatného scénáře se stavem PREDICTED
+    (mezera včetně predikovaných účastníků, kde se liší od potvrzené). REJECTED údaje se nepočítají nikdy.
+    """
+    usable = [p for p in pilot["participants"] if p.get("evidence_status") != "REJECTED"]
+    confirmed = [p for p in usable if p.get("evidence_status") != "PREDICTED"]
+    detected = _gap_rows(pilot, confirmed, "DETECTED", "")
+    scenario = _gap_rows(pilot, usable, "PREDICTED", " (scenario incl. predicted participants)")
+    out = list(detected.values())
+    for k, g in scenario.items():
+        d = detected.get(k)
+        if d is None or (d["opportunity_type"], d["quantity"]) != (g["opportunity_type"], g["quantity"]):
+            out.append(g)
+    for p in usable:
         if p.get("unused_capacity", 0) > 0:
             out.append({"capability": "production_capacity", "opportunity_type": "UNUSED_CAPACITY",
                         "quantity": p["unused_capacity"], "description": f"{p['id']}: unused production capacity",
@@ -597,6 +608,10 @@ def nvd(pilot: dict, s: dict, seed: int = 0, samples: int = 200) -> dict:
     contributions = [{"participant": p, "value": x,
                       "double_count_key": f"{s['structure_key']}|{p}|CONTRIBUTION_VALUE|SHAPLEY"}
                      for p, x in sorted(sh["values"].items())]
+    # marginální příspěvek v(N) − v(N∖{i}): druhá metoda ze zadání (bod 9); součet se nerovná Ω a nesčítá se se Shapley
+    marginal_contributions = [{"participant": p, "value": round(x, 6),
+                               "double_count_key": f"{s['structure_key']}|{p}|CONTRIBUTION_VALUE|MARGINAL"}
+                              for p, x in marginal(s["members"], v).items()]
     return {
         "categories": {
             "ECONOMIC_VALUE": {"value": s["omega_parts"]["V_direct"], "status": "ESTIMATED_NOT_VERIFIED"},
@@ -607,6 +622,7 @@ def nvd(pilot: dict, s: dict, seed: int = 0, samples: int = 200) -> dict:
             "MOST_CREDIT": {"value": None, "note": "not created by a model; ERC only after verified result"},
         },
         "contributions": contributions,
+        "marginal_contributions": marginal_contributions,
     }
 
 
@@ -634,7 +650,7 @@ def _uid(*parts) -> uuid.UUID:
     return uuid.uuid5(NS, json.dumps([str(x) for x in parts], ensure_ascii=False))
 
 
-def structure_id(h: str, key: str, seed: int = 0, samples: int = 0) -> uuid.UUID:
+def structure_id(h: str, key: str) -> uuid.UUID:
     """ID struktury = vstup + varianta. Semínko Shapley do ID nepatří (jinak by stejná struktura byla v DB dvakrát
     a příspěvky by se započetly dvakrát); store() odmítne uložit jiné parametry Shapley ke stejné struktuře."""
     return _uid("structure", h, key)
@@ -667,7 +683,7 @@ def run(pilot: dict, seed: int = 0, samples: int = 200) -> dict:
     h = input_hash(pilot)
     for key in front:
         s = next(x for x in structures if x["structure_key"] == key)
-        permits += nfp(key, structure_id(h, key, seed, samples).hex[:8].upper(), year, pilot["valid_until"])
+        permits += nfp(key, structure_id(h, key).hex[:8].upper(), year, pilot["valid_until"])
         dist[key] = nvd(pilot, s, seed=seed, samples=samples)
     return {"pilot": pilot.get("name"), "synthetic": bool(pilot.get("synthetic")), "model_version": MODEL_VERSION,
             "input_sha256": h, "seed": seed, "samples": samples, "gaps": gaps(pilot), "top_ecoi_pairs": top_pairs(pilot),
@@ -689,7 +705,7 @@ def store(con, pilot: dict, out: dict) -> list[uuid.UUID]:
     ids = []
     shap_ref = f"model:{MODEL_VERSION}:{h[:12]}:seed={out['seed']}:samples={out['samples']}"
     for s in out["structures"]:
-        sid = structure_id(h, s["structure_key"], out["seed"], out["samples"])
+        sid = structure_id(h, s["structure_key"])
         ids.append(sid)
         prev = {r["evidence_reference"] for r in con.execute(
             "SELECT DISTINCT evidence_reference FROM contribution_records WHERE structure_id = %s AND method = "
@@ -740,6 +756,14 @@ def store(con, pilot: dict, out: dict) -> list[uuid.UUID]:
                             f"'PREDICTED') {ins}",
                             (_uid("contrib", sid, c["participant"]), sid, _uid("entity", c["participant"]),
                              allp[c["participant"]]["kind"], _d(c["value"]), c["double_count_key"], shap_ref))
+            for c in out["nvd"][s["structure_key"]]["marginal_contributions"]:
+                con.execute(f"INSERT INTO contribution_records (id, structure_id, entity_id, contribution_type, "
+                            f"contribution_value, value_category, method, double_count_key, evidence_reference, "
+                            f"verification_status) VALUES (%s,%s,%s,%s,%s,'CONTRIBUTION_VALUE','MARGINAL',%s,%s,"
+                            f"'PREDICTED') {ins}",
+                            (_uid("contrib", sid, c["participant"], "MARGINAL"), sid, _uid("entity", c["participant"]),
+                             allp[c["participant"]]["kind"], _d(c["value"]), c["double_count_key"],
+                             f"model:{MODEL_VERSION}:{h[:12]}:marginal"))
     for g in out["gaps"]:
         con.execute(f"INSERT INTO formation_opportunities (id, structure_id, opportunity_type, description, "
                     f"expected_value, confidence, status, source_refs, valid_until) "
@@ -748,7 +772,7 @@ def store(con, pilot: dict, out: dict) -> list[uuid.UUID]:
                      g["description"], _d(g["quantity"]), _d(g["certainty"]), g["status"], g["source_refs"],
                      g["valid_until"]))
     for pm in out["permits"]:
-        sid = structure_id(h, pm["structure"], out["seed"], out["samples"])
+        sid = structure_id(h, pm["structure"])
         con.execute(f"INSERT INTO network_formation_permits (id, structure_id, permit_code, permit_type, "
                     f"mandate_holder, mandate_scope, exclusivity_status, contractual_status, valid_until, status) "
                     f"VALUES (%s,%s,%s,%s,NULL,%s,%s,%s,%s,%s) {ins}",

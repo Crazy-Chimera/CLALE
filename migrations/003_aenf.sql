@@ -187,9 +187,35 @@ END $$;
 CREATE TRIGGER formation_opportunities_predicted BEFORE INSERT ON formation_opportunities
     FOR EACH ROW EXECUTE FUNCTION check_predicted_gap();
 
+-- Invariant 14, souběh: každé vložení NFP i příspěvku nejdřív zapíše do jednoho společného řádku zámku.
+-- Druhá souběžná transakce v READ COMMITTED počká na potvrzení první a další dotaz už vidí její data;
+-- REPEATABLE READ a SERIALIZABLE druhou transakci odmítnou (could not serialize). Teprve potom kontrola odkazu.
+CREATE TABLE nfp_reference_guard (
+    guard_key TEXT PRIMARY KEY CHECK (guard_key = 'nfp'),
+    touched BIGINT NOT NULL DEFAULT 1
+);
+INSERT INTO nfp_reference_guard (guard_key) VALUES ('nfp');   -- řádek existuje od začátku (ochranný trigger až níže)
+CREATE FUNCTION touch_nfp_guard() RETURNS VOID LANGUAGE sql VOLATILE AS $$
+    INSERT INTO nfp_reference_guard (guard_key) VALUES ('nfp')
+    ON CONFLICT (guard_key) DO UPDATE SET touched = nfp_reference_guard.touched + 1
+$$;
+CREATE FUNCTION nfp_guard_only_from_trigger() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF pg_trigger_depth() < 2 THEN
+        RAISE EXCEPTION 'nfp_reference_guard is maintained by triggers only';
+    END IF;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER nfp_reference_guard_guard BEFORE INSERT OR UPDATE OR DELETE ON nfp_reference_guard
+    FOR EACH ROW EXECUTE FUNCTION nfp_guard_only_from_trigger();
+CREATE TRIGGER nfp_reference_guard_no_truncate BEFORE TRUNCATE ON nfp_reference_guard
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+
 -- Invariant 14: kredit, odměna ani žádný příspěvek se neodvozuje od záznamu NFP (ID ani kód v odkazu).
 CREATE FUNCTION check_contribution_not_from_permit() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
+    PERFORM touch_nfp_guard();
     IF EXISTS (SELECT 1 FROM network_formation_permits n
                WHERE position(lower(n.id::text) IN lower(NEW.evidence_reference)) > 0
                   OR position(replace(lower(n.id::text), '-', '') IN replace(lower(NEW.evidence_reference), '-', '')) > 0
@@ -206,6 +232,7 @@ CREATE TRIGGER contribution_records_not_from_permit BEFORE INSERT ON contributio
 CREATE FUNCTION check_permit_not_referenced() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE tag TEXT := lower(split_part(NEW.permit_code, '-', 3));
 BEGIN
+    PERFORM touch_nfp_guard();
     IF EXISTS (SELECT 1 FROM contribution_records c
                WHERE position(lower(NEW.id::text) IN lower(c.evidence_reference)) > 0
                   OR position(replace(lower(NEW.id::text), '-', '') IN replace(lower(c.evidence_reference), '-', '')) > 0
