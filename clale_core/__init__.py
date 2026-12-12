@@ -1,2 +1,2 @@
 """CLALE core: offline jádro (T-001)."""
-__version__ = "0.1.0"  # T-001 v1: CLALE 3.0 Intelligence Core
+__version__ = "1.4.0"  # RHE 1.4 Economic Network Activation Protocol

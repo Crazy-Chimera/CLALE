@@ -129,3 +129,12 @@ python -m clale_core.aenf --pilot data/SYNTHETIC/pilot_50.json [--store]
 - MOST 2.0: regulatorní brána mimo průměr, NFS = průměr EE, OE, NE, CE, IE, SE; pásma 90/75/60/40.
 - Potvrzené mezery (DETECTED) se počítají bez PREDICTED a REJECTED údajů; predikovaná poptávka jde jen do
   scénářové mezery (PREDICTED). Predikovaný účastník vede jen ke scénáři (nikdy READY). Nikdo se neoslovuje: účastníci zůstávají CANDIDATE.
+
+## RHE 1.4: Economic Network Activation Protocol
+
+`clale_core.enap` implementuje nejmenší bezpečný aktivační protokol nad PostgreSQL. Stavová posloupnost je
+`DISCOVERED → CONTACT_APPROVED → INTEREST_VERIFIED → OFFER_APPROVED → CONTRACT_APPROVED → REALIZED → VERIFIED`.
+Příprava kontaktů a smluv je pouze auditovaná; modul neposílá komunikaci, nezavazuje strany ani neprovádí platbu.
+Návrh musí být `PROPOSED` nebo `READY`, bez predikovaných účastníků a právně přípustný. Výsledky a EAC-V
+vznikají pouze po ověřené realizaci a samostatném lidském schválení. `004_activation_protocol.sql` doplňuje
+aktivační případy, účastníky, schválení, smluvní reference, výsledky, příspěvky, kredity a frikční záznamy.

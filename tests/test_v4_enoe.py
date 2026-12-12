@@ -446,7 +446,7 @@ def test_d8_migration_002_repairs_old_trigger():
         with pytest.raises(psycopg.Error):
             ciod.run(con, ciod.load_world(str(DATA)))         # starý trigger: nový ciod spadne
         con.rollback()
-        assert pg.migrate(con) == ["002_enoe.sql", "003_aenf.sql", "003_clale3.sql"]
+        assert pg.migrate(con) == ["002_enoe.sql", "003_aenf.sql", "003_clale3.sql", "004_activation_protocol.sql"]
         src = con.execute("SELECT prosrc FROM pg_proc WHERE proname = 'check_confirmed_exposure'").fetchone()["prosrc"]
         assert "regulation scope [" in src
         res = ciod.run(con, ciod.load_world(str(DATA)))
@@ -636,7 +636,7 @@ def test_k1_6_d8_old_db_gets_null_checks_and_bypass_refused():
         con.commit()
         assert not con.execute("SELECT 1 FROM pg_constraint WHERE conname = "
                                "'entity_regulatory_exposure_evidence_ids_check'").fetchone()
-        assert pg.migrate(con) == ["002_enoe.sql", "003_aenf.sql", "003_clale3.sql"]
+        assert pg.migrate(con) == ["002_enoe.sql", "003_aenf.sql", "003_clale3.sql", "004_activation_protocol.sql"]
         for t in ("entity_regulatory_exposure", "supplier_offers"):
             assert con.execute("SELECT 1 FROM pg_constraint WHERE conname = %s", (t + "_evidence_ids_check",)).fetchone()
         ciod.run(con, ciod.load_world(str(DATA)))
