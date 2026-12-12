@@ -61,7 +61,13 @@ jobs:
             echo "Member count: $(wc -l < data/ares/archive-members.txt)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Archive raw snapshot and inventory
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Discover XML structure with Rust
+        run: cargo run --quiet --release --manifest-path tools/ares_xml_discovery/Cargo.toml -- data/ares/ares_vreo_all.tar.gz data/ares/xml-discovery.json
+
+      - name: Archive snapshot and discovery report
         uses: actions/upload-artifact@v4
         with:
           name: ares-vreo-all-${{ github.run_number }}
@@ -71,5 +77,6 @@ jobs:
             data/ares/sha256.txt
             data/ares/manifest.txt
             data/ares/archive-members.txt
+            data/ares/xml-discovery.json
           if-no-files-found: error
           retention-days: 30
