@@ -1,0 +1,1024 @@
+{
+ "forbidden_pairs": [
+  [
+   "F03",
+   "V02"
+  ]
+ ],
+ "name": "Pilot energeticke uspory CZ (RHE 1.3, oddil XIV)",
+ "participants": [
+  {
+   "evidence_quality": 67,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M01",
+   "investment": 99000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 10,
+   "saving": 31680.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 84,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M02",
+   "investment": 268000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 36,
+   "saving": 61640.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 62,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M03",
+   "investment": 185000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 11,
+   "saving": 46250.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 67,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "production_capacity": 1
+   },
+   "id": "M04",
+   "investment": 115000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 12,
+   "saving": 24150.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 63,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M05",
+   "investment": 358000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 18,
+   "saving": 103820.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 95,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M06",
+   "investment": 216000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 18,
+   "saving": 43200.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 63,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M07",
+   "investment": 304000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 16,
+   "saving": 57760.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 95,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "production_capacity": 1
+   },
+   "id": "M08",
+   "investment": 211000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 34,
+   "saving": 52750.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 78,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M09",
+   "investment": 102000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 30,
+   "saving": 25500.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 75,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M10",
+   "investment": 94000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 30,
+   "saving": 19740.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 61,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M11",
+   "investment": 257000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 32,
+   "saving": 79670.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 86,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "production_capacity": 1
+   },
+   "id": "M12",
+   "investment": 114000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 31,
+   "saving": 20520.0,
+   "unused_capacity": 10
+  },
+  {
+   "evidence_quality": 64,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M13",
+   "investment": 142000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 13,
+   "saving": 45440.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 90,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M14",
+   "investment": 381000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 18,
+   "saving": 106680.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 77,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M15",
+   "investment": 261000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 31,
+   "saving": 46980.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 91,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "production_capacity": 1
+   },
+   "id": "M16",
+   "investment": 346000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 40,
+   "saving": 100340.0,
+   "unused_capacity": 10
+  },
+  {
+   "evidence_quality": 71,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M17",
+   "investment": 173000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 23,
+   "saving": 43250.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 89,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M18",
+   "investment": 175000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 25,
+   "saving": 57750.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 93,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M19",
+   "investment": 292000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 18,
+   "saving": 87600.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 92,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "production_capacity": 1
+   },
+   "id": "M20",
+   "investment": 255000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 35,
+   "saving": 51000.0,
+   "unused_capacity": 30
+  },
+  {
+   "evidence_quality": 61,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M21",
+   "investment": 313000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 34,
+   "saving": 75120.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 57,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M22",
+   "investment": 187000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 34,
+   "saving": 50490.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 75,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M23",
+   "investment": 389000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 31,
+   "saving": 136150.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 78,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "production_capacity": 1
+   },
+   "id": "M24",
+   "investment": 152000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 31,
+   "saving": 39520.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 68,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M25",
+   "investment": 217000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 10,
+   "saving": 56420.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 93,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M26",
+   "investment": 137000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 30,
+   "saving": 32880.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 65,
+   "evidence_status": "VERIFIED",
+   "has": {},
+   "id": "M27",
+   "investment": 307000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 24,
+   "saving": 95170.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 85,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "production_capacity": 1
+   },
+   "id": "M28",
+   "investment": 178000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 21,
+   "saving": 35600.0,
+   "unused_capacity": 30
+  },
+  {
+   "evidence_quality": 90,
+   "evidence_status": "PREDICTED",
+   "has": {},
+   "id": "M29",
+   "investment": 146000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 13,
+   "saving": 46720.0,
+   "unused_capacity": 0
+  },
+  {
+   "evidence_quality": 59,
+   "evidence_status": "PREDICTED",
+   "has": {},
+   "id": "M30",
+   "investment": 161000,
+   "kind": "manufacturer",
+   "legal_ok": true,
+   "needs": {
+    "energy_audit": 1,
+    "energy_tech": 1,
+    "finance": 1,
+    "integration": 1,
+    "verification": 1
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 14,
+   "saving": 38640.0,
+   "unused_capacity": 0
+  },
+  {
+   "capacity": 5,
+   "evidence_quality": 69,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "energy_tech": 5
+   },
+   "id": "T01",
+   "kind": "tech_supplier",
+   "legal_ok": true,
+   "margin": 7000,
+   "needs": {
+    "customers": 5
+   },
+   "outside_option": 4000,
+   "region": "Moravskoslezsky",
+   "risk": 43
+  },
+  {
+   "capacity": 6,
+   "evidence_quality": 92,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "energy_tech": 5
+   },
+   "id": "T02",
+   "kind": "tech_supplier",
+   "legal_ok": true,
+   "margin": 6000,
+   "needs": {
+    "customers": 5
+   },
+   "outside_option": 2000,
+   "region": "Ustecky",
+   "risk": 42
+  },
+  {
+   "capacity": 5,
+   "evidence_quality": 94,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "energy_tech": 5
+   },
+   "id": "T03",
+   "kind": "tech_supplier",
+   "legal_ok": true,
+   "margin": 11000,
+   "needs": {
+    "customers": 5
+   },
+   "outside_option": 5000,
+   "region": "Jihomoravsky",
+   "risk": 21
+  },
+  {
+   "capacity": 5,
+   "evidence_quality": 81,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "energy_tech": 5
+   },
+   "id": "T04",
+   "kind": "tech_supplier",
+   "legal_ok": true,
+   "margin": 7000,
+   "needs": {
+    "customers": 5
+   },
+   "outside_option": 3000,
+   "region": "Moravskoslezsky",
+   "risk": 16
+  },
+  {
+   "capacity": 6,
+   "evidence_quality": 85,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "energy_tech": 5
+   },
+   "id": "T05",
+   "kind": "tech_supplier",
+   "legal_ok": true,
+   "margin": 9000,
+   "needs": {
+    "customers": 5
+   },
+   "outside_option": 1000,
+   "region": "Ustecky",
+   "risk": 43
+  },
+  {
+   "capacity": 4,
+   "evidence_quality": 67,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "energy_tech": 5
+   },
+   "id": "T06",
+   "kind": "tech_supplier",
+   "legal_ok": true,
+   "margin": 10000,
+   "needs": {
+    "customers": 5
+   },
+   "outside_option": 5000,
+   "region": "Jihomoravsky",
+   "risk": 21
+  },
+  {
+   "capacity": 7,
+   "evidence_quality": 61,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "energy_tech": 5
+   },
+   "id": "T07",
+   "kind": "tech_supplier",
+   "legal_ok": true,
+   "margin": 11000,
+   "needs": {
+    "customers": 5
+   },
+   "outside_option": 4000,
+   "region": "Moravskoslezsky",
+   "risk": 27
+  },
+  {
+   "capacity": 5,
+   "evidence_quality": 74,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "energy_tech": 5
+   },
+   "id": "T08",
+   "kind": "tech_supplier",
+   "legal_ok": true,
+   "margin": 7000,
+   "needs": {
+    "customers": 5
+   },
+   "outside_option": 3000,
+   "region": "Ustecky",
+   "risk": 13
+  },
+  {
+   "capacity": 8,
+   "evidence_quality": 61,
+   "evidence_status": "VERIFIED",
+   "fee": 3000,
+   "has": {
+    "energy_audit": 8
+   },
+   "id": "S01",
+   "kind": "energy_specialist",
+   "legal_ok": true,
+   "needs": {
+    "customers": 8
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 25
+  },
+  {
+   "capacity": 8,
+   "evidence_quality": 92,
+   "evidence_status": "VERIFIED",
+   "fee": 4000,
+   "has": {
+    "energy_audit": 8
+   },
+   "id": "S02",
+   "kind": "energy_specialist",
+   "legal_ok": true,
+   "needs": {
+    "customers": 8
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 32
+  },
+  {
+   "capacity": 9,
+   "evidence_quality": 85,
+   "evidence_status": "VERIFIED",
+   "fee": 3000,
+   "has": {
+    "energy_audit": 8
+   },
+   "id": "S03",
+   "kind": "energy_specialist",
+   "legal_ok": true,
+   "needs": {
+    "customers": 8
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 34
+  },
+  {
+   "capacity": 7,
+   "evidence_quality": 83,
+   "evidence_status": "VERIFIED",
+   "fee": 5000,
+   "has": {
+    "energy_audit": 8
+   },
+   "id": "S04",
+   "kind": "energy_specialist",
+   "legal_ok": true,
+   "needs": {
+    "customers": 8
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 33
+  },
+  {
+   "capacity": 10,
+   "evidence_quality": 84,
+   "evidence_status": "VERIFIED",
+   "fee": 9000,
+   "has": {
+    "integration": 12
+   },
+   "id": "I01",
+   "kind": "integrator",
+   "legal_ok": true,
+   "needs": {
+    "customers": 12,
+    "energy_tech": 2
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 15
+  },
+  {
+   "capacity": 13,
+   "evidence_quality": 95,
+   "evidence_status": "VERIFIED",
+   "fee": 6000,
+   "has": {
+    "integration": 12
+   },
+   "id": "I02",
+   "kind": "integrator",
+   "legal_ok": true,
+   "needs": {
+    "customers": 12,
+    "energy_tech": 2
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 17
+  },
+  {
+   "capacity": 10,
+   "evidence_quality": 95,
+   "evidence_status": "VERIFIED",
+   "fee": 9000,
+   "has": {
+    "integration": 12
+   },
+   "id": "I03",
+   "kind": "integrator",
+   "legal_ok": true,
+   "needs": {
+    "customers": 12,
+    "energy_tech": 2
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 21
+  },
+  {
+   "capital": 4000000,
+   "evidence_quality": 70,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "finance": 10
+   },
+   "id": "F01",
+   "kind": "finance",
+   "legal_ok": true,
+   "margin": 0.03,
+   "needs": {
+    "projects": 10
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 7
+  },
+  {
+   "capital": 5000000,
+   "evidence_quality": 80,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "finance": 10
+   },
+   "id": "F02",
+   "kind": "finance",
+   "legal_ok": true,
+   "margin": 0.03,
+   "needs": {
+    "projects": 10
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 19
+  },
+  {
+   "capital": 6000000,
+   "evidence_quality": 72,
+   "evidence_status": "VERIFIED",
+   "has": {
+    "finance": 10
+   },
+   "id": "F03",
+   "kind": "finance",
+   "legal_ok": true,
+   "margin": 0.03,
+   "needs": {
+    "projects": 10
+   },
+   "outside_option": 0,
+   "region": "Jihomoravsky",
+   "risk": 6
+  },
+  {
+   "capacity": 15,
+   "evidence_quality": 93,
+   "evidence_status": "VERIFIED",
+   "fee": 4000,
+   "has": {
+    "verification": 15
+   },
+   "id": "V01",
+   "kind": "verifier",
+   "legal_ok": true,
+   "needs": {
+    "customers": 15
+   },
+   "outside_option": 0,
+   "region": "Moravskoslezsky",
+   "risk": 8
+  },
+  {
+   "capacity": 15,
+   "evidence_quality": 91,
+   "evidence_status": "VERIFIED",
+   "fee": 3000,
+   "has": {
+    "verification": 15
+   },
+   "id": "V02",
+   "kind": "verifier",
+   "legal_ok": true,
+   "needs": {
+    "customers": 15
+   },
+   "outside_option": 0,
+   "region": "Ustecky",
+   "risk": 5
+  }
+ ],
+ "region": "CZ",
+ "sector": "energy_efficiency",
+ "structure_type": "ENN",
+ "synthetic": true,
+ "valid_from": "2026-12-12T00:00:00+00:00",
+ "valid_until": "2027-12-31T00:00:00"
+}
