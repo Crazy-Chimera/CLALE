@@ -13,7 +13,7 @@ import math
 import sys
 import uuid
 from collections import defaultdict
-from decimal import Decimal
+from decimal import ROUND_FLOOR, Decimal
 
 MODEL_VERSION = "enoe-1.2.0"
 RE_MIN = 60.0                                      # [GUESS] zadání v4
@@ -170,6 +170,16 @@ def _num(v, what: str, lo: float | None = 0.0, hi: float | None = None) -> float
     if hi is not None and x > hi:
         raise ValueError(f"{what}: above {hi}: {v!r}")
     return x
+
+
+def _floor6(x: float) -> float:
+    """Největší float ≤ x s nejvýš 6 desetinnými místy (přes Decimal, takže 64,1 zůstane 64,1
+    a u velkých čísel float nezaokrouhlí nahoru)."""
+    d = Decimal(repr(float(x))).quantize(Decimal("0.000001"), rounding=ROUND_FLOOR)
+    f = float(d)
+    while Decimal(repr(f)) > d:
+        f = math.nextafter(f, -math.inf)
+    return f
 
 
 def _unique(keys, what: str) -> None:
@@ -371,8 +381,8 @@ def solve(p: dict, include=("CONFIRMED",)) -> dict:
     for (i, j, k, t), v in sorted(x.items()):
         # zaokrouhlení dolů na 6 desetin: výsledek nikdy nepřekročí kapacitu (round() by mohl zaokrouhlit nahoru)
         # +1e-3 v měřítku 1e6 = 1e-9 absolutně: tolerance solveru (11,9999999999 je 12), ne zaokrouhlení nahoru
-        q = math.floor(v.solution_value() * 1e6 + 1e-3) / 1e6
-        q = min(q, math.floor(cap[(j, k, t)] * 1e6) / 1e6)
+        q = _floor6(v.solution_value() + 1e-9)
+        q = min(q, _floor6(cap[(j, k, t)]))
         if q > EPS:
             allocs.append({"buyer": i, "supplier": j, "category": k, "period": t, "quantity": q,
                            "unit_cost": unit_cost(i, j, k), "estimated_cost": round(q * unit_cost(i, j, k), 6),
@@ -383,11 +393,17 @@ def solve(p: dict, include=("CONFIRMED",)) -> dict:
     for a in allocs:
         by_cap[(a["supplier"], a["category"], a["period"])].append(a)
     for key, rows in by_cap.items():
-        excess = sum(Decimal(repr(a["quantity"])) for a in rows) - Decimal(repr(math.floor(cap[key] * 1e6) / 1e6))
-        if excess > 0:
+        limit = Decimal(repr(_floor6(cap[key])))
+        excess = sum(Decimal(repr(a["quantity"])) for a in rows) - limit
+        while excess > 0:
             big = max(rows, key=lambda a: (a["quantity"], a["buyer"]))
-            big["quantity"] = float(Decimal(repr(big["quantity"])) - excess)
+            new = Decimal(repr(big["quantity"])) - excess
+            f = float(new)
+            while Decimal(repr(f)) > new:          # převod na float nesmí zaokrouhlit nahoru
+                f = math.nextafter(f, -math.inf)
+            big["quantity"] = max(f, 0.0)
             big["estimated_cost"] = round(big["quantity"] * big["unit_cost"], 6)
+            excess = sum(Decimal(repr(a["quantity"])) for a in rows) - limit
     allocs = [a for a in allocs if a["quantity"] > EPS]
     active = sorted([list(pk) for pk, v in y.items() if v.solution_value() > 0.5])
     projects = sorted([{"supplier": j, "project": pid} for (j, pid), v in z.items() if v.solution_value() > 0.5],
@@ -476,8 +492,7 @@ def evaluate(p: dict, res: dict, re_min: float = RE_MIN) -> dict:
     all_c2 = total_q > 0 and all(a["capacity_class"] == "C2" for a in allocs)
     oe_raw = 100.0 if all_c2 else min(100.0 * c2_q / total_q if total_q > 0 else 0.0, 99.999999)
 
-    def down(x):
-        return math.floor(x * 1e6) / 1e6
+    down = _floor6
 
     scores = {
         "EE": round(max(0.0, min(100.0, 100.0 * value / gross)) if gross > 0 else 0.0, 6),

@@ -981,3 +981,35 @@ def test_k3_5_pair_guard_error_names_its_table(pg_db):
     with pytest.raises(psycopg.Error, match="network_pair_guard"):
         pg_db.execute("DELETE FROM network_pair_guard")
     pg_db.rollback()
+
+
+# --- Kontrolor v4, kolo 4 (drobné) ------------------------------------------------------------------------------
+TDATA = ROOT / "tests" / "data"
+
+
+def test_k4_1_huge_capacity_gives_result_not_crash():
+    p = json.loads((TDATA / "k4_overcap_SYNTHETIC.json").read_text(encoding="utf-8"))
+    out = enoe.run(p)                         # dřív AssertionError z verify
+    enoe.verify(p, out)
+    from decimal import Decimal
+    used = {}
+    for a in out["allocations"]:
+        k = a["supplier"]
+        used[k] = used.get(k, Decimal(0)) + Decimal(repr(a["quantity"]))
+    cap = {c["supplier"]: Decimal(repr(c["quantity"])) for c in p["capacity"]}
+    assert all(q <= cap[k] for k, q in used.items())
+
+
+@pytest.mark.parametrize("x", [60.0, 64.1, 64.6, 66.6, 67.1, 99.9, 100.0])
+def test_k4_2_re_equal_to_re_min_is_not_blocked(x):
+    p = copy.deepcopy(MSO)
+    for l in p["links"]:
+        l["legal_score"] = x
+    ev = enoe.run(p, re_min=x)["evaluation"]
+    assert ev["scores"]["RE"] == x and ev["status"] != "BLOCK"
+
+
+@pytest.mark.parametrize("x,expected", [(59.9999996, 59.999999), (64.1, 64.1), (0.6666665, 0.666666), (1e-7, 0.0),
+                                        (22983826655378.473, 22983826655378.473)])
+def test_k4_floor6(x, expected):
+    assert enoe._floor6(x) == expected
