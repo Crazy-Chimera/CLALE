@@ -1,0 +1,78 @@
+"""SQLite schéma CLALE 3.0 (oddíl VIII): 21 tabulek s historií.
+
+Každá tabulka je verzovaná: řádek se nikdy nepřepisuje ani nemaže, změna = nový řádek se stejným
+`key` a vyšší `version`. Triggery zakazují UPDATE a DELETE, takže historie se zachová vždy.
+"""
+from .labels import ALL as LABELS
+
+# tabulka -> sloupce (kromě společných id, key, version, created_at)
+TABLES: dict[str, list[str]] = {
+    "entities": ["name TEXT NOT NULL", "ico TEXT", "nace TEXT", "region TEXT", "synthetic INTEGER NOT NULL"],
+    "entity_locations": ["entity_key TEXT NOT NULL", "region TEXT", "address TEXT"],
+    "entity_fundamentals": ["entity_key TEXT NOT NULL", "metric TEXT NOT NULL", "value REAL",
+                            "label TEXT NOT NULL", "evidence_key TEXT"],
+    "data_sources": ["name TEXT NOT NULL", "kind TEXT NOT NULL", "synthetic INTEGER NOT NULL"],
+    "evidence_records": ["source_key TEXT NOT NULL", "entity_key TEXT", "claim TEXT NOT NULL",
+                         "retrieved_at TEXT NOT NULL", "raw_hash TEXT NOT NULL"],
+    "regulatory_signals": ["regulation TEXT NOT NULL", "description TEXT", "effective_date TEXT",
+                           "label TEXT NOT NULL", "evidence_key TEXT"],
+    "legal_obligations": ["entity_key TEXT NOT NULL", "regulation TEXT NOT NULL", "label TEXT NOT NULL",
+                          "evidence_key TEXT"],
+    "demand_predictions": ["entity_key TEXT NOT NULL", "category TEXT NOT NULL", "horizon TEXT NOT NULL",
+                           "p_need REAL NOT NULL", "p_not REAL NOT NULL", "volume REAL", "uncertainty REAL",
+                           "label TEXT NOT NULL", "evidence_key TEXT NOT NULL"],
+    "product_categories": ["name TEXT NOT NULL"],
+    "supply_capacities": ["entity_key TEXT NOT NULL", "category TEXT NOT NULL", "capacity REAL",
+                          "label TEXT NOT NULL"],
+    "market_gaps": ["category TEXT NOT NULL", "region TEXT", "demand REAL", "supply REAL", "label TEXT NOT NULL"],
+    "opportunities": ["entity_key TEXT NOT NULL", "ops REAL NOT NULL", "opc REAL NOT NULL", "ap REAL NOT NULL",
+                      "label TEXT NOT NULL"],
+    "entity_relationships": ["source_key TEXT NOT NULL", "target_key TEXT NOT NULL", "kind TEXT NOT NULL",
+                             "label TEXT NOT NULL", "evidence_key TEXT"],
+    "synergy_networks": ["name TEXT NOT NULL", "members TEXT NOT NULL", "msi REAL", "label TEXT NOT NULL"],
+    "equilibrium_assessments": ["subject_key TEXT NOT NULL", "regulatory_ok INTEGER NOT NULL", "sei REAL"],
+    "economic_activations": ["opportunity_key TEXT NOT NULL", "stage TEXT NOT NULL", "evidence_key TEXT"],
+    "value_contributions": ["activation_key TEXT NOT NULL", "participant_key TEXT NOT NULL", "amount REAL",
+                            "evidence_key TEXT"],
+    "economic_credits": ["contribution_key TEXT NOT NULL", "amount REAL NOT NULL"],
+    "prediction_outcomes": ["prediction_key TEXT NOT NULL", "outcome TEXT NOT NULL"],
+    "model_versions": ["name TEXT NOT NULL", "params TEXT NOT NULL"],
+    "feedback_iterations": ["iteration INTEGER NOT NULL", "summary TEXT NOT NULL"],
+}
+
+# Tabulky, kde CONFIRMED/VERIFIED vyžaduje existující důkazní záznam.
+EVIDENCE_GATED = ("entity_fundamentals", "regulatory_signals", "legal_obligations", "entity_relationships")
+
+
+def ddl() -> str:
+    labels = ", ".join(f"'{x}'" for x in LABELS)
+    out = []
+    for name, cols in TABLES.items():
+        col_sql = ",\n  ".join(cols)
+        checks = ""
+        if any(c.startswith("label ") for c in cols):
+            checks = f",\n  CHECK (label IN ({labels}))"
+        if name == "demand_predictions":
+            checks += ",\n  CHECK (label = 'PREDICTED')"
+            checks += ",\n  CHECK (p_need >= 0 AND p_need <= 1 AND abs(p_need + p_not - 1) < 1e-9)"
+        out.append(f"""CREATE TABLE {name} (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  {col_sql},
+  UNIQUE (key, version){checks}
+);
+CREATE TRIGGER {name}_no_update BEFORE UPDATE ON {name}
+BEGIN SELECT RAISE(ABORT, 'history: {name} is append-only'); END;
+CREATE TRIGGER {name}_no_delete BEFORE DELETE ON {name}
+BEGIN SELECT RAISE(ABORT, 'history: {name} is append-only'); END;""")
+    out.append("""CREATE TRIGGER demand_predictions_need_evidence BEFORE INSERT ON demand_predictions
+WHEN NOT EXISTS (SELECT 1 FROM evidence_records WHERE key = NEW.evidence_key)
+BEGIN SELECT RAISE(ABORT, 'evidence: prediction without evidence record'); END;""")
+    for name in EVIDENCE_GATED:
+        out.append(f"""CREATE TRIGGER {name}_fact_needs_evidence BEFORE INSERT ON {name}
+WHEN NEW.label IN ('CONFIRMED', 'VERIFIED')
+ AND NOT EXISTS (SELECT 1 FROM evidence_records WHERE key = NEW.evidence_key)
+BEGIN SELECT RAISE(ABORT, 'evidence: fact label without evidence record'); END;""")
+    return "\n".join(out)
