@@ -1,0 +1,444 @@
+"""T-001 v5: RHE 1.3 AENF – invarianty 12–15, ECoI, mezery, Pareto, EPE, NVD/Shapley, NFP, MOST 2.0, NFS, DB 003."""
+import copy
+import io
+import json
+import math
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import psycopg
+import pytest
+
+from clale_core import aenf, aenf_synthetic
+
+ROOT = Path(__file__).resolve().parents[1]
+PILOT = json.loads((ROOT / "data" / "SYNTHETIC" / "pilot_50.json").read_text(encoding="utf-8"))
+OUT = aenf.run(PILOT)
+
+
+def _s(out, key):
+    return next(s for s in out["structures"] if s["structure_key"] == key)
+
+
+# --- data -----------------------------------------------------------------------------------------------
+def test_pilot_matches_generator_and_composition():
+    assert PILOT == json.loads(json.dumps(aenf_synthetic.pilot()))
+    assert PILOT["synthetic"] and len(PILOT["participants"]) == 50
+    kinds = {}
+    for p in PILOT["participants"]:
+        kinds[p["kind"]] = kinds.get(p["kind"], 0) + 1
+    assert kinds == {"manufacturer": 30, "tech_supplier": 8, "energy_specialist": 4, "integrator": 3,
+                     "finance": 3, "verifier": 2}
+    assert len({p["region"] for p in PILOT["participants"]}) == 3
+
+
+# --- přijetí -----------------------------------------------------------------------------------------------
+def test_acceptance_cli_pareto_nfs_shapley():
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        assert aenf.main(["--pilot", str(ROOT / "data" / "SYNTHETIC" / "pilot_50.json")]) == 0
+    out = json.loads(buf.getvalue())
+    assert out["pareto"] == ["A", "B", "C"]          # sítě A–C z oddílu XIV
+    for key in out["pareto"]:
+        s = _s(out, key)
+        assert 0 <= s["most"]["NFS"] <= 100 and s["most"]["NFS_band"]
+        assert out["nvd"][key]["contributions"]
+
+
+def test_inv8_deterministic():
+    assert json.dumps(aenf.run(PILOT), sort_keys=True) == json.dumps(OUT, sort_keys=True)
+
+
+# --- invariant 12 ------------------------------------------------------------------------------------------
+def test_inv12_illegal_structure_never_in_pareto():
+    e = _s(OUT, "E")
+    assert e["legal"] == "FAIL" and e["status"] == "REJECTED" and not e["in_pareto"]
+    assert e["objectives"]["omega"] > _s(OUT, "A")["objectives"]["omega"]   # vyšší hodnota zákaz nepřebije
+
+
+def test_inv12_making_everything_illegal_empties_pareto():
+    p = copy.deepcopy(PILOT)
+    p["participants"][30]["legal_ok"] = False              # první dodavatel technologie je ve všech variantách
+    out = aenf.run(p)
+    assert out["pareto"] == [] and out["permits"] == [] and out["nvd"] == {}
+    assert all(s["status"] == "REJECTED" for s in out["structures"])
+
+
+def test_inv12_pareto_function_filters_even_dominant_illegal():
+    good = {"structure_key": "G", "legal": "PASS", "hard_constraints_pass": True, "has_predicted": False,
+            "objectives": {"omega": 1, "cost": 10, "resilience": 1, "concentration": 99, "months": 10, "regional": 1}}
+    bad = copy.deepcopy(good)
+    bad.update(structure_key="X", legal="FAIL")
+    bad["objectives"] = {"omega": 100, "cost": 0, "resilience": 100, "concentration": 0, "months": 0, "regional": 100}
+    assert aenf.pareto([good, bad]) == ["G"]
+    bad.update(legal="PASS", hard_constraints_pass=False)
+    assert aenf.pareto([good, bad]) == ["G"]
+
+
+def test_pareto_has_no_single_winner_and_no_dominated():
+    front = [_s(OUT, k) for k in OUT["pareto"]]
+    assert len(front) >= 2
+    for a in front:
+        for b in front:
+            assert not aenf.dominates(a["objectives"], b["objectives"])
+    d = _s(OUT, "D")
+    assert any(aenf.dominates(f["objectives"], d["objectives"]) for f in front)
+
+
+# --- invariant 13 -------------------------------------------------------------------------------------------
+def test_inv13_shapley_efficiency_exact_example_a_to_f():
+    """Příklad A–F z oddílu VI: hodnota vznikne jen s výrobou (A), odběrem (B) a technologií (C)."""
+    players = list("ABCDEF")
+
+    def v(c):
+        if not {"A", "B", "C"} <= set(c):
+            return 0.0
+        return 100.0 + 20 * ("D" in c) + 30 * ("E" in c) + 10 * ("F" in c) + 15 * ({"D", "E"} <= set(c))
+
+    r = aenf.shapley(players, v)
+    assert r["method"] == "EXACT"
+    assert sum(r["values"].values()) == pytest.approx(v(players))
+    assert r["values"]["A"] == pytest.approx(r["values"]["B"]) == pytest.approx(r["values"]["C"])
+    assert r["values"]["F"] == pytest.approx(2.5)       # 10 jen po A, B a C: 10 · P(F je poslední z A,B,C,F)
+    m = aenf.marginal(players, v)
+    assert m["A"] == pytest.approx(175.0) and m["F"] == pytest.approx(10.0)
+
+
+def test_inv13_monte_carlo_efficiency_and_seed():
+    for key in OUT["pareto"]:
+        c = OUT["nvd"][key]["categories"]["CONTRIBUTION_VALUE"]
+        assert c["sum"] == pytest.approx(c["grand_coalition"], rel=1e-9)
+        assert c["grand_coalition"] == pytest.approx(_s(OUT, key)["omega"], rel=1e-9)
+    assert aenf.run(PILOT, seed=1)["nvd"]["A"] != OUT["nvd"]["A"]
+
+
+def test_inv13_no_double_counting_keys():
+    for key, d in OUT["nvd"].items():
+        keys = [c["double_count_key"] for c in d["contributions"]]
+        assert len(keys) == len(set(keys)) == len(_s(OUT, key)["members"])
+
+
+def test_inv13_shapley_permutation_symmetry_and_null_player():
+    def v(c):
+        return 10.0 * len(set(c) & {"A", "B"}) + 0.0 * ("Z" in c)
+    r = aenf.shapley(["A", "B", "Z"], v)
+    assert r["values"]["A"] == pytest.approx(10) and r["values"]["Z"] == pytest.approx(0)
+
+
+def test_nvd_five_categories_separate_and_no_reward():
+    for d in OUT["nvd"].values():
+        cats = d["categories"]
+        assert set(cats) == set(aenf.VALUE_CATEGORIES)
+        assert cats["CONTRACTUAL_REWARD"]["value"] is None and cats["MOST_CREDIT"]["value"] is None
+        assert cats["ECONOMIC_VALUE"]["status"] == "ESTIMATED_NOT_VERIFIED"
+
+
+# --- invariant 14 -------------------------------------------------------------------------------------------
+def test_inv14_nfp_records_have_no_value_rights_or_exclusivity():
+    assert len(OUT["permits"]) == 4 * len(OUT["pareto"])
+    for pm in OUT["permits"]:
+        assert pm["financial_value"] is None and pm["creates_rights"] is False and pm["creates_obligation"] is False
+        assert pm["exclusivity_status"] == "NON_EXCLUSIVE"
+        assert pm["contractual_status"] == "SEPARATE_CONTRACT_REQUIRED"
+        assert pm["mandate_holder"] is None
+    assert {pm["permit_type"] for pm in OUT["permits"]} == {"NFP-A", "NFP-B", "NFP-C", "NFP-D"}
+
+
+# --- invariant 15 -------------------------------------------------------------------------------------------
+def test_inv15_predicted_only_in_scenario():
+    for s in OUT["structures"]:
+        if s["has_predicted"]:
+            assert s["status"] in ("SCENARIO", "REJECTED") and not s["in_pareto"]
+    assert any(s["has_predicted"] for s in OUT["structures"])
+    assert not any(s["has_predicted"] for s in OUT["structures"] if s["status"] == "READY")
+
+
+def test_inv15_all_predicted_means_no_ready():
+    p = copy.deepcopy(PILOT)
+    for x in p["participants"]:
+        x["evidence_status"] = "PREDICTED"
+    out = aenf.run(p)
+    assert not any(s["status"] in ("READY", "PROPOSED") for s in out["structures"])
+    assert out["pareto"] == []
+
+
+# --- tvrdá omezení, EPE, MOST 2.0 -------------------------------------------------------------------------
+@pytest.mark.parametrize("mutate,constraint", [
+    (lambda p: [x.update(capital=1) for x in p["participants"] if x["kind"] == "finance"], "Financial"),
+    (lambda p: [x.update(evidence_quality=10) for x in p["participants"]], "EvidenceQuality>=threshold"),
+    (lambda p: [x.update(fee=0, margin=0, saving=0) for x in p["participants"]], "ParticipantViability>=min"),
+])
+def test_hard_constraints_reject(mutate, constraint):
+    p = copy.deepcopy(PILOT)
+    mutate(p)
+    out = aenf.run(p)
+    for s in out["structures"]:
+        if s["variant"] in "ABC":
+            assert not s["constraints"][constraint]
+            assert s["status"] == "REJECTED" and not s["in_pareto"]
+
+
+def test_capacity_constraint_checked():
+    s = aenf.evaluate(PILOT, "A", [p["id"] for p in PILOT["participants"]
+                                   if p["kind"] != "integrator" or p["id"] == "I01"])
+    assert s["demand"] > s["capacity"] and not s["constraints"]["Capacity>=Demand"]
+
+
+def test_epe_essential_participant_benefit_at_least_cost():
+    for key in OUT["pareto"]:
+        s = _s(OUT, key)
+        ess = [pr for pr in s["epe"]["profiles"] if pr["essential"]]
+        assert ess, "aspoň jeden nezbytný účastník"
+        assert all(pr["benefit"] >= pr["cost"] for pr in ess)
+        assert all(0 <= pr["participation_score"] <= 100 for pr in s["epe"]["profiles"])
+
+
+def test_epe_essential_loss_maker_rejects_structure():
+    p = copy.deepcopy(PILOT)
+    for x in p["participants"]:
+        if x["kind"] == "verifier":
+            x["fee"] = 0                 # ověřovatelé jsou nezbytní a prodělávají
+    out = aenf.run(p)
+    for k in "BC":           # v B a C pokryjí ověřovatelé víc než 15 projektů, takže jsou nezbytní oba
+        s = _s(out, k)
+        assert all(pr["essential"] for pr in s["epe"]["profiles"] if pr["kind"] == "verifier")
+        assert not s["constraints"]["EssentialBenefit>=Cost"] and s["status"] == "REJECTED"
+
+
+def test_most2_regulatory_gate_not_in_average():
+    e = _s(OUT, "E")
+    assert e["most"]["regulatory_gate"] == "FAIL"
+    assert "RE" not in e["most"]["dimensions"] and "RE" not in aenf.NFS_DIMS
+    assert e["most"]["NFS"] > 0 and e["status"] == "REJECTED"   # vysoké NFS zákaz nepřebije
+    assert len(e["most"]["dimensions"]) == 7                    # 6 vážených + IncE (+ brána zvlášť)
+
+
+@pytest.mark.parametrize("nfs,band", [(100, "HIGH_READINESS"), (90, "HIGH_READINESS"), (89.99, "STABLE"),
+                                      (75, "STABLE"), (74.9, "CONDITIONAL"), (60, "CONDITIONAL"),
+                                      (59.9, "IMBALANCED"), (40, "IMBALANCED"), (39.9, "CRITICAL"), (0, "CRITICAL")])
+def test_nfs_bands(nfs, band):
+    assert aenf.nfs_band(nfs) == band
+
+
+def test_ready_needs_nfs_75():
+    for s in OUT["structures"]:
+        if s["status"] == "READY":
+            assert s["most"]["NFS"] >= 75 and s["hard_constraints_pass"]
+
+
+# --- mezery a ECoI ----------------------------------------------------------------------------------------
+def test_gaps_have_sources_validity_and_certainty():
+    assert OUT["gaps"]
+    for g in OUT["gaps"]:
+        assert g["source_refs"] and g["valid_until"] == PILOT["valid_until"]
+        assert 0 <= g["certainty"] <= 100 and g["status"] in ("DETECTED", "PREDICTED")
+    assert any(g["opportunity_type"] == "UNUSED_CAPACITY" for g in OUT["gaps"])
+
+
+def test_gap_missing_role_and_verification():
+    p = copy.deepcopy(PILOT)
+    p["participants"] = [x for x in p["participants"] if x["kind"] != "verifier"]
+    types = {(g["capability"], g["opportunity_type"]) for g in aenf.gaps(p)}
+    assert ("verification", "MISSING_ROLE") in types
+    p = copy.deepcopy(PILOT)
+    for x in p["participants"]:
+        if x["kind"] == "verifier":
+            x["has"] = {"verification": 1}
+    assert ("verification", "MISSING_VERIFICATION") in {(g["capability"], g["opportunity_type"])
+                                                        for g in aenf.gaps(p)}
+
+
+def test_ecoi_range_symmetry_and_examples():
+    m = {"has": {}, "needs": {"energy_tech": 1, "finance": 1}}
+    t = {"has": {"energy_tech": 5}, "needs": {"customers": 1}}
+    f = {"has": {"finance": 1}, "needs": {}}
+    assert aenf.ecoi(m, t) == aenf.ecoi(t, m) == pytest.approx(25.0)
+    assert aenf.ecoi(m, f) == pytest.approx(25.0)
+    assert aenf.ecoi(t, f) == 0.0
+    assert all(0 <= x["ECoI"] <= 100 for x in OUT["top_ecoi_pairs"])
+
+
+# --- validace vstupu --------------------------------------------------------------------------------------
+@pytest.mark.parametrize("mutate", [
+    lambda p: p["participants"].append(dict(p["participants"][0])),
+    lambda p: p["participants"][0].update(saving=float("nan")),
+    lambda p: p["participants"][0].update(investment=float("inf")),
+    lambda p: p["participants"][0].update(legal_ok="yes"),
+    lambda p: p["participants"][0].update(kind="bank"),
+    lambda p: p["participants"][0].update(evidence_status="CONFIRMED"),
+    lambda p: p["participants"][0].update(evidence_quality=101),
+    lambda p: p["forbidden_pairs"].append(["M01", "NOBODY"]),
+])
+def test_invalid_input_rejected(mutate):
+    p = copy.deepcopy(PILOT)
+    mutate(p)
+    with pytest.raises(ValueError):
+        aenf.run(p)
+
+
+# --- databáze (migrace 003) ---------------------------------------------------------------------------------
+@pytest.fixture
+def stored(pg_db):
+    return pg_db, aenf.store(pg_db, PILOT, OUT)
+
+
+def test_db_store_rerun_no_duplicates(stored):
+    con, ids = stored
+    n = con.execute("SELECT count(*) AS n FROM economic_structures").fetchone()["n"]
+    assert aenf.store(con, PILOT, OUT) == ids
+    assert con.execute("SELECT count(*) AS n FROM economic_structures").fetchone()["n"] == n == len(OUT["structures"])
+    assert con.execute("SELECT count(*) AS n FROM network_formation_permits").fetchone()["n"] == len(OUT["permits"])
+
+
+def _structure(con, **kw):
+    row = {"structure_type": "ENN", "variant": "A", "structure_name": "t", "formation_status": "PROPOSED",
+           "legal_status": "PASS", "hard_constraints_pass": True, "in_pareto": True, "has_predicted": False,
+           "stability_score": 80, "nfs_band": "STABLE", "synthetic": True, "input_sha256": "0" * 64,
+           "model_version": "t"}
+    row.update(kw)
+    return con.execute(f"INSERT INTO economic_structures ({', '.join(row)}) VALUES ({', '.join(['%s'] * len(row))}) "
+                       "RETURNING id", tuple(row.values())).fetchone()["id"]
+
+
+@pytest.mark.parametrize("kw", [
+    {"legal_status": "FAIL"},                                             # inv. 12 + brána
+    {"legal_status": "FAIL", "formation_status": "REJECTED"},             # inv. 12: v Pareto
+    {"hard_constraints_pass": False},
+    {"has_predicted": True, "in_pareto": False},                          # inv. 15
+    {"has_predicted": True, "in_pareto": False, "formation_status": "READY"},
+    {"formation_status": "READY", "stability_score": 74.99},
+    {"formation_status": "READY", "stability_score": None, "nfs_band": None},
+    {"stability_score": float("nan")},
+    {"estimated_network_value": float("inf")},
+    {"variant": "F"}, {"structure_type": "XXX"},
+])
+def test_db_structure_rules(pg_db, kw):
+    with pytest.raises(psycopg.Error):
+        _structure(pg_db, **kw)
+    pg_db.rollback()
+
+
+def test_db_valid_structures_accepted(pg_db):
+    _structure(pg_db, legal_status="FAIL", formation_status="REJECTED", in_pareto=False)
+    _structure(pg_db, has_predicted=True, in_pareto=False, formation_status="SCENARIO")
+    _structure(pg_db, formation_status="READY", stability_score=75)
+    pg_db.commit()
+
+
+def test_db_inv15_predicted_candidate_refused_for_ready(pg_db):
+    sid = _structure(pg_db, formation_status="READY")
+    with pytest.raises(psycopg.Error, match="predicted"):
+        pg_db.execute("""INSERT INTO structure_candidates (structure_id, entity_id, external_ref, proposed_role,
+            participation_status, evidence_status) VALUES (%s, gen_random_uuid(), 'X', 'manufacturer', 'CANDIDATE',
+            'PREDICTED')""", (sid,))
+    pg_db.rollback()
+
+
+def test_db_candidates_only_candidate_status(pg_db):
+    sid = _structure(pg_db)
+    with pytest.raises(psycopg.Error):
+        pg_db.execute("""INSERT INTO structure_candidates (structure_id, entity_id, external_ref, proposed_role,
+            participation_status, evidence_status) VALUES (%s, gen_random_uuid(), 'X', 'm', 'CONFIRMED',
+            'VERIFIED')""", (sid,))
+    pg_db.rollback()
+
+
+def test_db_inv12_forbidden_relationship_refused_in_pareto(pg_db):
+    sid = _structure(pg_db)
+    a, b = [pg_db.execute("""INSERT INTO structure_candidates (structure_id, entity_id, external_ref, proposed_role,
+        participation_status, evidence_status) VALUES (%s, gen_random_uuid(), %s, 'm', 'CANDIDATE', 'VERIFIED')
+        RETURNING entity_id""", (sid, x)).fetchone()["entity_id"] for x in ("P", "Q")]
+    with pytest.raises(psycopg.Error, match="legally allowed"):
+        pg_db.execute("""INSERT INTO structure_relationships (structure_id, source_entity, target_entity,
+            relationship_type, legal_status, valid_from) VALUES (%s,%s,%s,'COOPERATES_WITH','FORBIDDEN',NOW())""",
+                      (sid, a, b))
+    pg_db.rollback()
+
+
+def test_db_essential_loss_maker_refused(pg_db):
+    sid = _structure(pg_db)
+    e = pg_db.execute("""INSERT INTO structure_candidates (structure_id, entity_id, external_ref, proposed_role,
+        participation_status, evidence_status) VALUES (%s, gen_random_uuid(), 'P', 'm', 'CANDIDATE', 'VERIFIED')
+        RETURNING entity_id""", (sid,)).fetchone()["entity_id"]
+    with pytest.raises(psycopg.Error, match="essential"):
+        pg_db.execute("""INSERT INTO participation_profiles (structure_id, entity_id, contribution_type,
+            expected_benefit, expected_cost, participation_score, essential, evidence_status)
+            VALUES (%s,%s,'x',10,11,50,TRUE,'VERIFIED')""", (sid, e))
+    pg_db.rollback()
+
+
+@pytest.mark.parametrize("cols,vals", [
+    ("exclusivity_status", "'EXCLUSIVE'"),
+    ("contractual_status", "'REWARD_GRANTED'"),
+])
+def test_db_inv14_permit_cannot_be_exclusive_or_rewarded(pg_db, cols, vals):
+    sid = _structure(pg_db)
+    base = {"exclusivity_status": "'NON_EXCLUSIVE'", "contractual_status": "'SEPARATE_CONTRACT_REQUIRED'"}
+    base[cols] = vals
+    with pytest.raises(psycopg.Error):
+        pg_db.execute(f"""INSERT INTO network_formation_permits (structure_id, permit_code, permit_type, mandate_scope,
+            exclusivity_status, contractual_status, valid_until, status) VALUES (%s, 'NFP-2027-0001-A', 'NFP-A', 's',
+            {base['exclusivity_status']}, {base['contractual_status']}, '2027-12-31', 'RECORDED')""", (sid,))
+    pg_db.rollback()
+
+
+def test_db_inv14_permit_table_has_no_value_column(pg_db):
+    cols = {r["column_name"] for r in pg_db.execute(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'network_formation_permits'")}
+    assert not any(w in c for c in cols for w in ("value", "amount", "credit", "reward", "price"))
+
+
+@pytest.mark.parametrize("cat,status,ref", [("MOST_CREDIT", "PREDICTED", "model"),
+                                            ("CONTRACTUAL_REWARD", "UNVERIFIED", "model"),
+                                            ("CONTRIBUTION_VALUE", "PREDICTED", "NFP-2027-0001-A"),
+                                            ("MOST_CREDIT", "VERIFIED", "nfp-2027-0001-B")])
+def test_db_inv14_no_credit_or_reward_from_model_or_permit(pg_db, cat, status, ref):
+    sid = _structure(pg_db)
+    with pytest.raises(psycopg.Error):
+        pg_db.execute("""INSERT INTO contribution_records (structure_id, entity_id, contribution_type,
+            contribution_value, value_category, method, double_count_key, evidence_reference, verification_status,
+            verified_at) VALUES (%s, gen_random_uuid(), 'x', 1, %s, 'DIRECT', 'k', %s, %s, %s)""",
+                      (sid, cat, ref, status, "2027-01-01" if status == "VERIFIED" else None))
+    pg_db.rollback()
+
+
+def test_db_inv13_same_contribution_twice_refused(stored):
+    con, ids = stored
+    row = con.execute("SELECT * FROM contribution_records LIMIT 1").fetchone()
+    with pytest.raises(psycopg.Error):
+        con.execute("""INSERT INTO contribution_records (structure_id, entity_id, contribution_type,
+            contribution_value, value_category, method, double_count_key, evidence_reference, verification_status)
+            VALUES (%s,%s,'x',1,%s,%s,%s,'e','PREDICTED')""",
+                    (row["structure_id"], row["entity_id"], row["value_category"], row["method"],
+                     row["double_count_key"]))
+    con.rollback()
+
+
+def test_db_stored_shapley_sums_to_network_value(stored):
+    con, _ = stored
+    for r in con.execute("""SELECT s.estimated_network_value AS omega, sum(c.contribution_value) AS total
+            FROM economic_structures s JOIN contribution_records c ON c.structure_id = s.id
+            WHERE c.method = 'SHAPLEY' GROUP BY s.id, s.estimated_network_value"""):
+        assert math.isclose(float(r["total"]), float(r["omega"]), rel_tol=1e-9)
+
+
+@pytest.mark.parametrize("table", ["economic_structures", "structure_candidates", "structure_relationships",
+                                   "formation_opportunities", "participation_profiles", "network_formation_permits",
+                                   "contribution_records", "structure_scenarios"])
+def test_db_history_immutable(stored, table):
+    con, _ = stored
+    for sql in (f"UPDATE {table} SET id = id", f"DELETE FROM {table}", f"TRUNCATE {table} CASCADE"):
+        con.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error):
+            con.execute(sql)
+        con.execute("ROLLBACK TO SAVEPOINT s")
+    con.rollback()
+
+
+def test_db_stored_statuses_match_output(stored):
+    con, _ = stored
+    rows = {r["structure_name"]: r for r in con.execute(
+        "SELECT structure_name, formation_status, in_pareto FROM economic_structures")}
+    for s in OUT["structures"]:
+        assert rows[s["name"]]["formation_status"] == s["status"]
+        assert rows[s["name"]]["in_pareto"] == s["in_pareto"]

@@ -59,3 +59,18 @@ python -m clale_core.enoe --ado data/SYNTHETIC/enoe_ado_example.json       # ADO
 - MOST: SEI z EE, RE, FE, OE, IE; RE < RE_min (60) ⇒ BLOCK. NNV (nediskontované „NPV“), Φ(G) bez dvojího započtení.
 - DAgI = Demand Aggregation Index (DAI zůstává Data Availability Index).
 - Migrace 002: tabulky sítě s auditní historií a triggery pro invarianty 10 a 11; zároveň opravuje D8.
+
+## T-001 v5: RHE 1.3 AENF (návrh nových ekonomických struktur, offline)
+
+```bash
+python -m clale_core.aenf_synthetic data/SYNTHETIC/pilot_50.json     # pilot z oddílu XIV (SYNTHETIC)
+python -m clale_core.aenf --pilot data/SYNTHETIC/pilot_50.json [--store]
+```
+
+- Mezery (ECONOMIC_GAP_OBJECT), komplementarita ECoI (= ECI z RHE 1.3, přejmenováno kvůli ECI z RHE 1.1).
+- Varianty A–E, Ω(S) s tvrdými omezeními (Legal, Capacity ≥ Demand, Financial, ParticipantViability ≥ 50,
+  nezbytný účastník přínos ≥ náklad, EvidenceQuality ≥ 60), Pareto množina přes 6 cílů.
+- EPE profily účasti, NVD (Shapley přesně do 12 hráčů, jinak Monte Carlo se semínkem; marginální příspěvek),
+  5 oddělených kategorií hodnoty. NFP jen jako evidence mandátu: bez hodnoty, nevýhradní, odměna jen smlouvou.
+- MOST 2.0: regulatorní brána mimo průměr, NFS = průměr EE, OE, NE, CE, IE, SE; pásma 90/75/60/40.
+- Predikovaný účastník vede jen ke scénáři (nikdy READY). Nikdo se neoslovuje: účastníci zůstávají CANDIDATE.

@@ -1,0 +1,198 @@
+-- CLALE RHE 1.3 AENF (T-001 v5): 7 tabulek z oddílu XII, doplněných o provenienci, platnost a neměnnou historii.
+-- Všechny tabulky jdou jen zapisovat (UPDATE, DELETE a TRUNCATE odmítnuty): změna = nový záznam.
+--
+-- Odchylky od oddílu XII (kvůli invariantům 12–15 zadání v5):
+--   * economic_structures: variant (A–E), legal_status, hard_constraints_pass, in_pareto, has_predicted,
+--     omega a složky, nfs_band, input_sha256, synthetic; výčty structure_type a formation_status.
+--   * structure_candidates/participation_profiles: external_ref, essential; entity_id je deterministické UUID
+--     účastníka (v pilotu nejde o subjekty z tabulky entities, proto bez cizího klíče).
+--   * formation_opportunities = ECONOMIC_GAP_OBJECT: source_refs, valid_until, certainty.
+--   * network_formation_permits: jen evidence mandátu. Nemá žádný sloupec s hodnotou, výhradnost je
+--     vždy NON_EXCLUSIVE a odměna vzniká jen samostatnou smlouvou (invariant 14).
+--   * contribution_records: value_category (5 kategorií), method, double_count_key; ERC/odměna/kredit jen
+--     z ověřeného záznamu (invariant 14) a každý příspěvek jednou (invariant 13).
+--   * nově structure_relationships (navržené vztahy) – kontrola právní přípustnosti v DB.
+
+CREATE TABLE economic_structures (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure_type TEXT NOT NULL CHECK (structure_type IN
+        ('SCN', 'MPN', 'REN', 'TEN', 'FCN', 'CEN', 'ENN', 'SSN', 'INN', 'RAN')),
+    variant TEXT NOT NULL CHECK (variant IN ('A', 'B', 'C', 'D', 'E')),
+    structure_name TEXT NOT NULL CHECK (has_value(structure_name)),
+    region TEXT,
+    sector TEXT,
+    formation_status TEXT NOT NULL CHECK (formation_status IN ('SCENARIO', 'PROPOSED', 'READY', 'REJECTED')),
+    legal_status TEXT NOT NULL CHECK (legal_status IN ('PASS', 'FAIL')),
+    hard_constraints_pass BOOLEAN NOT NULL,
+    in_pareto BOOLEAN NOT NULL,
+    has_predicted BOOLEAN NOT NULL,
+    estimated_network_value NUMERIC CHECK (finite_num(estimated_network_value)),   -- Ω(S)
+    stability_score NUMERIC CHECK (in_unit(stability_score)),                       -- NFS
+    nfs_band TEXT CHECK (nfs_band IN ('HIGH_READINESS', 'STABLE', 'CONDITIONAL', 'IMBALANCED', 'CRITICAL')),
+    synthetic BOOLEAN NOT NULL,
+    input_sha256 TEXT NOT NULL CHECK (input_sha256 ~ '^[0-9a-f]{64}$'),
+    model_version TEXT NOT NULL CHECK (has_value(model_version)),
+    created_at TIMESTAMP DEFAULT NOW(),
+    -- invariant 12: Legal ≠ PASS nikdy v Pareto množině (ani nesplněná tvrdá omezení)
+    CHECK (NOT in_pareto OR (legal_status = 'PASS' AND hard_constraints_pass)),
+    -- regulatorní brána: Legal = FAIL ⇒ REJECTED bez ohledu na NFS
+    CHECK (legal_status = 'PASS' OR formation_status = 'REJECTED'),
+    -- invariant 15: predikovaný účastník nebo potřeba ⇒ jen scénář, nikdy READY
+    CHECK (NOT has_predicted OR formation_status IN ('SCENARIO', 'REJECTED')),
+    CHECK (formation_status <> 'READY' OR (hard_constraints_pass AND COALESCE(stability_score >= 75, FALSE))),
+    CHECK (nfs_band IS NULL OR stability_score IS NOT NULL)
+);
+
+CREATE TABLE structure_candidates (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure_id UUID NOT NULL REFERENCES economic_structures(id),
+    entity_id UUID NOT NULL,
+    external_ref TEXT NOT NULL CHECK (has_value(external_ref)),
+    proposed_role TEXT NOT NULL CHECK (has_value(proposed_role)),
+    -- CLALE nikoho neoslovuje: z modelu vzniká jen CANDIDATE, ostatní stavy přijdou až z RHE 1.4
+    participation_status TEXT NOT NULL CHECK (participation_status IN ('CANDIDATE')),
+    evidence_status TEXT NOT NULL CHECK (evidence_status IN
+        ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
+    confidence NUMERIC CHECK (in_unit(confidence)),
+    UNIQUE (structure_id, entity_id)
+);
+
+CREATE TABLE structure_relationships (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure_id UUID NOT NULL REFERENCES economic_structures(id),
+    source_entity UUID NOT NULL,
+    target_entity UUID NOT NULL,
+    relationship_type TEXT NOT NULL CHECK (has_value(relationship_type)),
+    legal_status TEXT NOT NULL CHECK (legal_status IN ('ALLOWED', 'FORBIDDEN', 'UNKNOWN')),
+    valid_from TIMESTAMPTZ NOT NULL,
+    valid_to TIMESTAMPTZ,
+    CHECK (valid_to IS NULL OR valid_to >= valid_from),
+    FOREIGN KEY (structure_id, source_entity) REFERENCES structure_candidates(structure_id, entity_id),
+    FOREIGN KEY (structure_id, target_entity) REFERENCES structure_candidates(structure_id, entity_id)
+);
+
+CREATE TABLE formation_opportunities (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure_id UUID REFERENCES economic_structures(id),
+    opportunity_type TEXT NOT NULL CHECK (opportunity_type IN ('DEMAND_WITHOUT_SUPPLY', 'SUPPLY_WITHOUT_DEMAND',
+        'UNUSED_CAPACITY', 'MISSING_ROLE', 'MISSING_FINANCE', 'MISSING_VERIFICATION')),
+    description TEXT NOT NULL CHECK (has_value(description)),
+    expected_value NUMERIC CHECK (finite_num(expected_value)),
+    confidence NUMERIC CHECK (in_unit(confidence)),
+    status TEXT NOT NULL CHECK (status IN ('DETECTED', 'PREDICTED')),
+    source_refs TEXT[] NOT NULL CHECK (cardinality(source_refs) > 0 AND array_position(source_refs, NULL) IS NULL),
+    valid_until TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE participation_profiles (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure_id UUID NOT NULL REFERENCES economic_structures(id),
+    entity_id UUID NOT NULL,
+    contribution_type TEXT NOT NULL CHECK (has_value(contribution_type)),
+    expected_benefit NUMERIC NOT NULL CHECK (finite_num(expected_benefit)),
+    expected_cost NUMERIC NOT NULL CHECK (finite_nonneg(expected_cost)),
+    participation_score NUMERIC NOT NULL CHECK (in_unit(participation_score)),
+    essential BOOLEAN NOT NULL,
+    evidence_status TEXT NOT NULL CHECK (evidence_status IN
+        ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
+    UNIQUE (structure_id, entity_id),
+    FOREIGN KEY (structure_id, entity_id) REFERENCES structure_candidates(structure_id, entity_id)
+);
+
+CREATE TABLE network_formation_permits (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure_id UUID NOT NULL REFERENCES economic_structures(id),
+    permit_code TEXT NOT NULL UNIQUE CHECK (permit_code ~ '^NFP-[0-9]{4}-[0-9]{4}-[A-D]$'),
+    permit_type TEXT NOT NULL CHECK (permit_type IN ('NFP-A', 'NFP-B', 'NFP-C', 'NFP-D')),
+    mandate_holder UUID,
+    mandate_scope TEXT NOT NULL CHECK (has_value(mandate_scope)),
+    -- invariant 14: mandát nikdy nezakládá výhradnost, nárok ani hodnotu
+    exclusivity_status TEXT NOT NULL CHECK (exclusivity_status = 'NON_EXCLUSIVE'),
+    contractual_status TEXT NOT NULL CHECK (contractual_status = 'SEPARATE_CONTRACT_REQUIRED'),
+    valid_until TIMESTAMP NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('RECORDED', 'EXPIRED', 'WITHDRAWN'))
+);
+
+CREATE TABLE contribution_records (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure_id UUID NOT NULL REFERENCES economic_structures(id),
+    entity_id UUID NOT NULL,
+    contribution_type TEXT NOT NULL CHECK (has_value(contribution_type)),
+    contribution_value NUMERIC NOT NULL CHECK (finite_num(contribution_value)),
+    value_category TEXT NOT NULL CHECK (value_category IN ('ECONOMIC_VALUE', 'CONTRIBUTION_VALUE', 'NETWORK_VALUE',
+        'CONTRACTUAL_REWARD', 'MOST_CREDIT')),
+    method TEXT NOT NULL CHECK (method IN ('DIRECT', 'COUNTERFACTUAL', 'MARGINAL', 'SHAPLEY')),
+    double_count_key TEXT NOT NULL CHECK (has_value(double_count_key)),
+    evidence_reference TEXT NOT NULL CHECK (has_value(evidence_reference)),
+    verification_status TEXT NOT NULL CHECK (verification_status IN
+        ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
+    verified_at TIMESTAMP,
+    CHECK ((verification_status = 'VERIFIED') = (verified_at IS NOT NULL)),
+    -- invariant 14: odměna a kredit jen z ověřeného výsledku, nikdy z modelu ani z NFP
+    CHECK (value_category NOT IN ('CONTRACTUAL_REWARD', 'MOST_CREDIT') OR verification_status = 'VERIFIED'),
+    CHECK (evidence_reference !~* '^NFP-'),
+    -- invariant 13: stejný příspěvek se v jedné kategorii a metodě nezapočte dvakrát
+    UNIQUE (structure_id, value_category, method, double_count_key)
+);
+
+CREATE TABLE structure_scenarios (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure_id UUID NOT NULL REFERENCES economic_structures(id),
+    scenario_name TEXT NOT NULL CHECK (has_value(scenario_name)),
+    assumptions JSONB NOT NULL,
+    expected_outcomes JSONB NOT NULL,
+    risk_score NUMERIC CHECK (in_unit(risk_score)),
+    model_version TEXT NOT NULL CHECK (has_value(model_version))
+);
+
+-- Invariant 15 i v podřízených tabulkách: k READY struktuře nejde přidat predikovaného účastníka.
+CREATE FUNCTION check_ready_candidate() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.evidence_status = 'PREDICTED' AND EXISTS (SELECT 1 FROM economic_structures s
+            WHERE s.id = NEW.structure_id AND s.formation_status NOT IN ('SCENARIO', 'REJECTED')) THEN
+        RAISE EXCEPTION 'structure: predicted participant only in SCENARIO structures';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER structure_candidates_predicted BEFORE INSERT ON structure_candidates
+    FOR EACH ROW EXECUTE FUNCTION check_ready_candidate();
+CREATE TRIGGER participation_profiles_predicted BEFORE INSERT ON participation_profiles
+    FOR EACH ROW EXECUTE FUNCTION check_ready_candidate();
+
+-- Legal: struktura PROPOSED/READY nesmí obsahovat zakázaný vztah; Pareto struktura taky ne.
+CREATE FUNCTION check_structure_relationship() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.legal_status <> 'ALLOWED' AND EXISTS (SELECT 1 FROM economic_structures s WHERE s.id = NEW.structure_id
+            AND (s.in_pareto OR s.formation_status IN ('PROPOSED', 'READY'))) THEN
+        RAISE EXCEPTION 'structure: relationship that is not legally allowed in a proposed or Pareto structure';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER structure_relationships_legal BEFORE INSERT ON structure_relationships
+    FOR EACH ROW EXECUTE FUNCTION check_structure_relationship();
+
+-- EPE: nezbytný účastník PROPOSED/READY struktury musí mít přínos ≥ náklad.
+CREATE FUNCTION check_essential_profile() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.essential AND NEW.expected_benefit < NEW.expected_cost AND EXISTS (SELECT 1 FROM economic_structures s
+            WHERE s.id = NEW.structure_id AND s.formation_status IN ('PROPOSED', 'READY')) THEN
+        RAISE EXCEPTION 'structure: essential participant with benefit below cost';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER participation_profiles_essential BEFORE INSERT ON participation_profiles
+    FOR EACH ROW EXECUTE FUNCTION check_essential_profile();
+
+-- neměnná historie
+DO $$
+DECLARE t TEXT;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['economic_structures', 'structure_candidates', 'structure_relationships',
+        'formation_opportunities', 'participation_profiles', 'network_formation_permits', 'contribution_records',
+        'structure_scenarios'] LOOP
+        EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION forbid_change()',
+                       t || '_no_update', t);
+        EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON %I FOR EACH STATEMENT EXECUTE FUNCTION forbid_change()',
+                       t || '_no_truncate', t);
+    END LOOP;
+END $$;
