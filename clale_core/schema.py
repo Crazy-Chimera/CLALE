@@ -50,12 +50,12 @@ PREDICTION_TABLES = ("demand_predictions", "opportunities", "market_gaps")
 
 # Tabulky, kde CONFIRMED/VERIFIED vyžaduje existující důkazní záznam.
 EVIDENCE_GATED = ("entity_fundamentals", "regulatory_signals", "legal_obligations", "entity_relationships")
-# Důkaz faktu musí patřit stejné firmě. Regulační signál se netýká jedné firmy, stačí existující důkaz.
+# Důkaz faktu musí patřit stejné firmě. Regulační signál se netýká jedné firmy, stačí existující důkaz
+# (tabulka v SAME_ENTITY chybí, takže se žádná podmínka na firmu nepřidá).
 SAME_ENTITY = {
     "entity_fundamentals": "e.entity_key = NEW.entity_key",
     "legal_obligations": "e.entity_key = NEW.entity_key",
     "entity_relationships": "e.entity_key IN (NEW.source_key, NEW.target_key)",
-    "regulatory_signals": "1 = 1",
 }
 
 
@@ -73,7 +73,7 @@ def ddl() -> str:
             checks += ",\n  CHECK (label = 'PREDICTED')"
             checks += ",\n  CHECK (p_need >= 0 AND p_need <= 1 AND abs(p_need + p_not - 1) < 1e-9)"
             checks += ",\n  CHECK (horizon IN ('T0', 'T1', 'T2', 'T3', 'T4', 'BEYOND_T4'))"
-            checks += ",\n  CHECK (volume IS NULL OR volume >= 0)"
+            checks += ",\n  CHECK (volume IS NULL OR (volume >= 0 AND volume <= 1.7976931348623157e308))"
             checks += ",\n  CHECK (uncertainty IS NULL OR (uncertainty >= 0 AND uncertainty <= 1))"
         if name == "opportunities":
             checks += (",\n  CHECK (ops >= 0 AND ops <= 100 AND opc >= 0 AND opc <= 100 AND ap >= 0 AND ap <= 100"
@@ -103,8 +103,9 @@ BEGIN SELECT RAISE(ABORT, 'evidence: prediction without evidence record of the s
     out.append("""CREATE TRIGGER economic_credits_disabled BEFORE INSERT ON economic_credits
 BEGIN SELECT RAISE(ABORT, 'credits: economic credits are not enabled in T-001'); END;""")
     for name in EVIDENCE_GATED:
+        same = f" AND {SAME_ENTITY[name]}" if name in SAME_ENTITY else ""
         out.append(f"""CREATE TRIGGER {name}_fact_needs_evidence BEFORE INSERT ON {name}
 WHEN NEW.label IN ('CONFIRMED', 'VERIFIED')
- AND NOT EXISTS (SELECT 1 FROM evidence_records e WHERE e.key = NEW.evidence_key AND {SAME_ENTITY[name]})
+ AND NOT EXISTS (SELECT 1 FROM evidence_records e WHERE e.key = NEW.evidence_key{same})
 BEGIN SELECT RAISE(ABORT, 'evidence: fact label without evidence record of the same entity'); END;""")
     return "\n".join(out)

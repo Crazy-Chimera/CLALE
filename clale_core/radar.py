@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 
 from . import db
 from .labels import INFERRED, PREDICTED, UNKNOWN
@@ -32,11 +33,11 @@ def ingest(con, rows: list[dict]) -> list[dict]:
     out = []
     for r in rows:
         key = r["entity_key"]
-        if r["synthetic"] != "1":
-            raise ValueError(f"{key}: T-001 přijímá jen syntetická data (synthetic=1)")
+        if r["synthetic"] != "1" or "SYNTHETIC" not in r["name"]:
+            raise ValueError(f"{key}: T-001 přijímá jen syntetická data (synthetic=1 a SYNTHETIC v názvu)")
         volume, uncertainty = float(r["volume"]), float(r["uncertainty"])
-        if not volume >= 0:
-            raise ValueError(f"{key}: volume={volume} must be >= 0")
+        if not 0 <= volume < math.inf:
+            raise ValueError(f"{key}: volume={volume} must be a finite number >= 0")
         if not 0 <= uncertainty <= 1:
             raise ValueError(f"{key}: uncertainty={uncertainty} is outside 0–1")
         raw = json.dumps(r, sort_keys=True, ensure_ascii=False)

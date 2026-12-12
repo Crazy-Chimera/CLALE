@@ -225,3 +225,19 @@ def test_k2_6_radar_rejects_bad_rows(tmp_path, field, value):
 def test_k2_7_fixture_blocks_name_resolution():
     with pytest.raises(RuntimeError):
         socket.gethostbyname("example.com")
+
+
+# --- 3. kolo Kontrolora (drobné) -------------------------------------------------------
+@pytest.mark.parametrize("field,value", [("volume", "inf"), ("name", "Firma 001 s.r.o.")])
+def test_k3_radar_rejects_infinite_volume_and_unmarked_name(tmp_path, field, value):
+    rows = radar.load(str(DATA))
+    rows[0][field] = value
+    with pytest.raises(ValueError):
+        _ingest(tmp_path, rows)
+
+
+def test_k3_db_rejects_infinite_volume(tmp_path):
+    con, _ = _ingest(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "demand_predictions", "DP-X", entity_key="SYN-001", category="c", horizon="T1", p_need=0.5,
+               p_not=0.5, volume=float("inf"), uncertainty=0.1, label="PREDICTED", evidence_key="EV-SYN-001")
