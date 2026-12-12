@@ -68,6 +68,47 @@ BEGIN
     END LOOP;
 END $$;
 
+-- Starší verze 001 (a1314ad) neměly ochranu důkazů a identity předpisů ani CHECK proti NULL ve všech
+-- polích evidence_ids. Doplní se jen to, co chybí, takže čerstvá DB zůstane beze změny.
+CREATE OR REPLACE TRIGGER evidence_records_no_update BEFORE UPDATE OR DELETE ON evidence_records
+    FOR EACH ROW EXECUTE FUNCTION forbid_change();
+CREATE OR REPLACE TRIGGER evidence_records_no_truncate BEFORE TRUNCATE ON evidence_records
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+CREATE OR REPLACE FUNCTION forbid_identity_change() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'history: % identity columns are immutable', TG_TABLE_NAME;
+END $$;
+CREATE OR REPLACE TRIGGER regulations_identity BEFORE UPDATE OF legal_reference ON regulations
+    FOR EACH ROW WHEN (OLD.legal_reference IS DISTINCT FROM NEW.legal_reference)
+    EXECUTE FUNCTION forbid_identity_change();
+CREATE OR REPLACE TRIGGER regulatory_rules_identity BEFORE UPDATE OF regulation_id ON regulatory_rules
+    FOR EACH ROW WHEN (OLD.regulation_id IS DISTINCT FROM NEW.regulation_id)
+    EXECUTE FUNCTION forbid_identity_change();
+DO $$
+DECLARE t TEXT;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['demand_predictions', 'entity_relationships'] LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint c JOIN pg_class r ON r.oid = c.conrelid
+                       WHERE r.relname = t AND c.contype = 'c'
+                         AND pg_get_constraintdef(c.oid) LIKE '%array_position(evidence_ids, NULL%') THEN
+            EXECUTE format('ALTER TABLE %I ADD CONSTRAINT %I CHECK (array_position(evidence_ids, NULL) IS NULL)',
+                           t, t || '_evidence_nulls_check');
+        END IF;
+    END LOOP;
+END $$;
+-- a1314ad měla u AP ≤ EOS toleranci +0,01; invariant 7 platí přesně
+DO $$
+DECLARE c TEXT;
+BEGIN
+    SELECT conname INTO c FROM pg_constraint WHERE conrelid = 'opportunities'::regclass AND contype = 'c'
+        AND pg_get_constraintdef(oid) LIKE '%activation_priority <= (opportunity_priority_score + %';
+    IF c IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE opportunities DROP CONSTRAINT %I', c);
+        ALTER TABLE opportunities ADD CONSTRAINT opportunities_check
+            CHECK (activation_priority <= opportunity_priority_score);
+    END IF;
+END $$;
+
 -- B. ENOE ------------------------------------------------------------------------------------------------
 -- konečné nezáporné číslo: NaN i Infinity jsou v PostgreSQL větší než každé číslo, takže `x >= 0` je nepozná
 CREATE FUNCTION finite_nonneg(x NUMERIC) RETURNS BOOLEAN LANGUAGE sql IMMUTABLE AS
@@ -112,6 +153,10 @@ CREATE TABLE economic_networks (
     CHECK ((label = 'CONFIRMED_DEMAND') = (included_demand = ARRAY['CONFIRMED']))
 );
 
+-- vyhodnocení sítě (stav, RE, RE_min, label) se po zápisu nemění; nové vyhodnocení = nová síť
+CREATE TRIGGER economic_networks_no_update BEFORE UPDATE OR DELETE ON economic_networks
+    FOR EACH ROW EXECUTE FUNCTION forbid_change();
+
 CREATE TABLE network_nodes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     network_id UUID NOT NULL REFERENCES economic_networks(id),
@@ -124,8 +169,13 @@ CREATE TABLE network_nodes (
         ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
     UNIQUE (network_id, external_ref),
     UNIQUE (network_id, id),
+    -- jeden subjekt = jeden uzel v síti (zákaz L_ij nejde obejít druhým uzlem téhož subjektu)
+    UNIQUE (network_id, entity_id),
     CHECK (node_type = ANY(roles))
 );
+
+CREATE TRIGGER network_nodes_no_update BEFORE UPDATE OR DELETE ON network_nodes
+    FOR EACH ROW EXECUTE FUNCTION forbid_change();
 
 CREATE TABLE network_edges (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -198,6 +248,21 @@ CREATE TABLE network_allocations (
 
 -- Invariant 10: dodávka jen přes ALLOWED vztah bez FORBIDDEN hrany a nikdy nad kapacitu C_jkt.
 -- Odložený trigger kontroluje stav na konci transakce, takže pořadí vkládání nehraje roli.
+-- Souběh zákazu a alokace: obě strany nejdřív zapíšou do řádku páru (UPDATE téhož řádku). READ COMMITTED
+-- pak počká a další dotaz už vidí potvrzená data druhé transakce; REPEATABLE READ a SERIALIZABLE druhou
+-- transakci odmítnou (could not serialize). Teprve potom se kontroluje hrana.
+CREATE TABLE network_pair_guard (
+    network_id UUID NOT NULL REFERENCES economic_networks(id),
+    node_lo UUID NOT NULL,
+    node_hi UUID NOT NULL,
+    touched BIGINT NOT NULL DEFAULT 1,
+    PRIMARY KEY (network_id, node_lo, node_hi)
+);
+CREATE FUNCTION touch_pair_guard(net UUID, a UUID, b UUID) RETURNS VOID LANGUAGE sql VOLATILE AS $$
+    INSERT INTO network_pair_guard (network_id, node_lo, node_hi) VALUES (net, LEAST(a, b), GREATEST(a, b))
+    ON CONFLICT (network_id, node_lo, node_hi) DO UPDATE SET touched = network_pair_guard.touched + 1
+$$;
+
 CREATE FUNCTION allocation_edge_ok(net UUID, sup UUID, buy UUID) RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
     SELECT EXISTS (SELECT 1 FROM network_edges e WHERE e.network_id = net
                    AND e.source_node = sup AND e.target_node = buy
@@ -251,6 +316,8 @@ CREATE TRIGGER network_capacity_usage_guard BEFORE INSERT OR UPDATE OR DELETE ON
     FOR EACH ROW EXECUTE FUNCTION usage_only_from_trigger();
 CREATE TRIGGER network_capacity_usage_no_truncate BEFORE TRUNCATE ON network_capacity_usage
     FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+CREATE TRIGGER network_pair_guard_guard BEFORE INSERT OR UPDATE OR DELETE ON network_pair_guard
+    FOR EACH ROW EXECUTE FUNCTION usage_only_from_trigger();
 
 CREATE FUNCTION capacity_usage_init() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -270,6 +337,10 @@ BEGIN
             AND c.time_period = OLD.time_period;
     END IF;
     IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        IF (SELECT status FROM economic_networks WHERE id = NEW.network_id) = 'INFEASIBLE' THEN
+            RAISE EXCEPTION 'allocation: network % is INFEASIBLE', NEW.network_id;
+        END IF;
+        PERFORM touch_pair_guard(NEW.network_id, NEW.supplier_id, NEW.buyer_id);
         IF NOT allocation_edge_ok(NEW.network_id, NEW.supplier_id, NEW.buyer_id) THEN
             RAISE EXCEPTION 'allocation: supplier % -> buyer % has no legally allowed SUPPLIES edge',
                 NEW.supplier_id, NEW.buyer_id;
@@ -292,6 +363,9 @@ CREATE TRIGGER network_allocations_usage AFTER INSERT OR UPDATE OR DELETE ON net
 -- FORBIDDEN hranu nejde přidat k páru, který už má alokaci.
 CREATE FUNCTION check_forbidden_edge() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
+    IF NEW.legal_status = 'FORBIDDEN' THEN
+        PERFORM touch_pair_guard(NEW.network_id, NEW.source_node, NEW.target_node);
+    END IF;
     IF NEW.legal_status = 'FORBIDDEN' AND EXISTS (SELECT 1 FROM network_allocations a
             WHERE a.network_id = NEW.network_id
               AND ((a.supplier_id = NEW.source_node AND a.buyer_id = NEW.target_node)
@@ -300,6 +374,8 @@ BEGIN
     END IF;
     RETURN NULL;
 END $$;
+CREATE TRIGGER network_edges_forbidden_now AFTER INSERT ON network_edges
+    FOR EACH ROW EXECUTE FUNCTION check_forbidden_edge();
 CREATE CONSTRAINT TRIGGER network_edges_forbidden AFTER INSERT ON network_edges
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_forbidden_edge();
 
@@ -349,3 +425,17 @@ CREATE TRIGGER network_allocations_audit AFTER INSERT OR UPDATE OR DELETE ON net
     FOR EACH ROW EXECUTE FUNCTION network_audit_row();
 CREATE TRIGGER network_scenarios_audit AFTER INSERT OR UPDATE OR DELETE ON network_scenarios
     FOR EACH ROW EXECUTE FUNCTION network_audit_row();
+
+-- TRUNCATE obchází řádkové triggery (audit, čerpání kapacity), proto je zakázaný u všech tabulek sítě
+CREATE TRIGGER economic_networks_no_truncate BEFORE TRUNCATE ON economic_networks
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+CREATE TRIGGER network_nodes_no_truncate BEFORE TRUNCATE ON network_nodes
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+CREATE TRIGGER network_demands_no_truncate BEFORE TRUNCATE ON network_demands
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+CREATE TRIGGER network_allocations_no_truncate BEFORE TRUNCATE ON network_allocations
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+CREATE TRIGGER network_scenarios_no_truncate BEFORE TRUNCATE ON network_scenarios
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+CREATE TRIGGER network_pair_guard_no_truncate BEFORE TRUNCATE ON network_pair_guard
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();

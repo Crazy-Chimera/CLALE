@@ -333,10 +333,10 @@ def test_db_inv10_forbidden_edge_cannot_be_added_to_allocated_pair(pg_db):
     nid, out = _stored(pg_db)
     a = out["allocations"][0]
     b, s = _ids(pg_db, nid, a["buyer"], a["supplier"])
-    pg_db.execute("""INSERT INTO network_edges (network_id, source_node, target_node, relationship_type,
-        confidence_score, legal_status, evidence_status, source, valid_from)
-        VALUES (%s,%s,%s,'COOPERATES_WITH',50,'FORBIDDEN','UNVERIFIED','test',NOW())""", (nid, b, s))
     with pytest.raises(psycopg.Error, match="FORBIDDEN"):
+        pg_db.execute("""INSERT INTO network_edges (network_id, source_node, target_node, relationship_type,
+            confidence_score, legal_status, evidence_status, source, valid_from)
+            VALUES (%s,%s,%s,'COOPERATES_WITH',50,'FORBIDDEN','UNVERIFIED','test',NOW())""", (nid, b, s))
         pg_db.commit()
 
 
@@ -760,3 +760,157 @@ def test_k1_12_risk_score_drives_level_not_label():
     assert _alloc(enoe.solve(p), "C") == 0
     p["suppliers"][2]["risk_score"] = 0.0
     assert _alloc(enoe.solve(p), "C") == pytest.approx(100)
+
+
+# --- Kontrolor v4, kolo 2 -------------------------------------------------------------------------------------
+def _race(dsn, isolation, first_sql, first_args, second_sql, second_args):
+    """Obě transakce provedou zápis dřív, než kterákoli potvrdí, a potvrzují zároveň. Vrací chyby.
+
+    Když druhý zápis čeká na zámek první transakce, první po 1 s potvrdí sama.
+    """
+    import threading
+    c1, c2 = pg.connect(dsn), pg.connect(dsn)
+    errors = []
+    written, go = threading.Event(), threading.Event()
+    try:
+        for c in (c1, c2):
+            c.execute(f"SET TRANSACTION ISOLATION LEVEL {isolation}")
+            c.execute("SELECT 1")             # snímek obou transakcí vznikne před prvním zápisem
+        c1.execute(first_sql, first_args)
+
+        def second():
+            try:
+                c2.execute(second_sql, second_args)
+                written.set()
+                go.wait(5)
+                c2.commit()
+            except psycopg.Error as e:
+                errors.append(e)
+                c2.rollback()
+
+        t = threading.Thread(target=second)
+        t.start()
+        written.wait(1)
+        go.set()
+        try:
+            c1.commit()
+        except psycopg.Error as e:
+            errors.append(e)
+        t.join(30)
+    finally:
+        c1.close()
+        c2.close()
+    return errors
+
+
+ALLOC = """INSERT INTO network_allocations (network_id, buyer_id, supplier_id, product_category, time_period,
+    allocated_quantity, estimated_cost, risk_score) VALUES (%s,%s,%s,%s,'2027',1,1,1)"""
+FORBID = """INSERT INTO network_edges (network_id, source_node, target_node, relationship_type, confidence_score,
+    legal_status, evidence_status, source, valid_from) VALUES (%s,%s,%s,'COOPERATES_WITH',50,'FORBIDDEN',
+    'UNVERIFIED','t',NOW())"""
+
+
+@pytest.mark.parametrize("isolation", ["READ COMMITTED", "REPEATABLE READ", "SERIALIZABLE"])
+@pytest.mark.parametrize("order", ["alloc_first", "forbid_first"])
+def test_k2_1_concurrent_forbidden_edge_and_allocation(pg_db, isolation, order):
+    nid, _ = _stored(pg_db, MSO)
+    b, s = _ids(pg_db, nid, "FIRMA", "C")          # C: kapacita 100, alokace 0, vztah ALLOWED
+    a_args, f_args = (nid, b, s, CAT), (nid, s, b)
+    if order == "alloc_first":
+        errors = _race(pg_db.info.dsn, isolation, ALLOC, a_args, FORBID, f_args)
+    else:
+        errors = _race(pg_db.info.dsn, isolation, FORBID, f_args, ALLOC, a_args)
+    assert len(errors) == 1
+    pg_db.rollback()
+    bad = pg_db.execute("""SELECT count(*) AS n FROM network_allocations a WHERE a.network_id = %s
+        AND NOT allocation_edge_ok(a.network_id, a.supplier_id, a.buyer_id)""", (nid,)).fetchone()["n"]
+    assert bad == 0
+
+
+@pytest.mark.parametrize("caps,demand", [([0.0000015], [0.0000015]), ([0.6666665], [0.6666665]),
+                                        ([1.0000015], [0.5000008, 0.5000007])])
+def test_k2_2_rounding_never_exceeds_capacity(caps, demand):
+    p = {"name": "round", "synthetic": True, "min_lot": 0,
+         "buyers": [{"id": f"B{i}"} for i in range(len(demand))], "suppliers": [{"id": "S", "risk": "LOW"}],
+         "prices": [{"supplier": "S", "category": "k", "unit_price": 1}],
+         "capacity": [{"supplier": "S", "category": "k", "period": "t", "quantity": caps[0], "capacity_class": "C2",
+                       "confirmed_by_supplier": True}],
+         "demand": [{"buyer": f"B{i}", "category": "k", "period": "t", "quantity": q, "status": "CONFIRMED"}
+                    for i, q in enumerate(demand)],
+         "links": [{"buyer": f"B{i}", "supplier": "S", "legal": 1} for i in range(len(demand))]}
+    from decimal import Decimal
+    res = enoe.solve(p)
+    if res["status"] != "INFEASIBLE":
+        assert sum(Decimal(repr(a["quantity"])) for a in res["allocations"]) <= Decimal(repr(caps[0]))
+
+
+def test_k2_2_verify_has_no_tolerance():
+    res = enoe.solve(MSO)
+    bad = copy.deepcopy(res)
+    a = next(x for x in bad["allocations"] if x["supplier"] == "A")
+    a["quantity"] = 60.000001                      # kapacita A je 60
+    with pytest.raises(AssertionError, match="capacity"):
+        enoe.verify(MSO, bad)
+
+
+def test_k2_3_ids_with_separator_do_not_collide(pg_db):
+    p = {"name": "pipe", "synthetic": True, "min_lot": 0,
+         "buyers": [{"id": "b|c"}, {"id": "c"}], "suppliers": [{"id": "a", "risk": "LOW"}, {"id": "a|b", "risk": "LOW"}],
+         "prices": [{"supplier": "a", "category": "k", "unit_price": 1}, {"supplier": "a|b", "category": "k", "unit_price": 1}],
+         "capacity": [{"supplier": x, "category": "k", "period": "t", "quantity": 10, "capacity_class": "C2",
+                       "confirmed_by_supplier": True} for x in ("a", "a|b")],
+         "demand": [{"buyer": "b|c", "category": "k", "period": "t", "quantity": 1, "status": "CONFIRMED"}],
+         "links": [{"buyer": "b|c", "supplier": "a", "legal": 1}, {"buyer": "c", "supplier": "a|b", "legal": 0}]}
+    out = enoe.run(p)
+    nid = enoe.store(pg_db, p, out)
+    rows = pg_db.execute("SELECT legal_status FROM network_edges WHERE network_id = %s ORDER BY 1", (nid,)).fetchall()
+    assert [r["legal_status"] for r in rows] == ["ALLOWED", "FORBIDDEN"]
+
+
+def test_k2_4_one_node_per_entity_and_nodes_immutable(pg_db):
+    nid, _ = _stored(pg_db, MSO)
+    ent = pg_db.execute("""INSERT INTO entities (legal_name) VALUES ('Synth s.r.o.') RETURNING id""").fetchone()["id"]
+    pg_db.execute("""INSERT INTO network_nodes (network_id, entity_id, external_ref, node_type, roles, evidence_status)
+        VALUES (%s, %s, 'E1', 'B', ARRAY['B'], 'UNVERIFIED')""", (nid, ent))
+    for sql, args in (("""INSERT INTO network_nodes (network_id, entity_id, external_ref, node_type, roles,
+                          evidence_status) VALUES (%s, %s, 'E2', 'B', ARRAY['B'], 'UNVERIFIED')""", (nid, ent)),
+                      ("UPDATE network_nodes SET entity_id = %s WHERE external_ref = 'FIRMA'", (ent,)),
+                      ("DELETE FROM network_nodes WHERE external_ref = 'E1'", ())):
+        pg_db.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error):
+            pg_db.execute(sql, args)
+        pg_db.execute("ROLLBACK TO SAVEPOINT s")
+    pg_db.rollback()
+
+
+@pytest.mark.parametrize("table", ["network_allocations", "network_demands", "network_scenarios", "network_nodes",
+                                   "economic_networks", "network_pair_guard"])
+def test_k2_5_truncate_refused_on_all_network_tables(pg_db, table):
+    _stored(pg_db, MSO)
+    with pytest.raises(psycopg.Error):
+        pg_db.execute(f"TRUNCATE {table} CASCADE")
+    pg_db.rollback()
+
+
+@pytest.mark.parametrize("sql", ["UPDATE economic_networks SET status = 'INFEASIBLE', re_score = NULL, oe_score = NULL",
+                                 "UPDATE economic_networks SET re_min = 100",
+                                 "DELETE FROM economic_networks"])
+def test_k2_7_network_evaluation_immutable(pg_db, sql):
+    _network(pg_db, re_score=59, status="BLOCK")
+    pg_db.commit()
+    with pytest.raises(psycopg.Error):
+        pg_db.execute(sql)
+    pg_db.rollback()
+
+
+def test_k2_7_no_allocation_on_infeasible_network(pg_db):
+    p = copy.deepcopy(MSO)
+    for l in p["links"]:
+        l["legal"] = 0
+    out = enoe.run(p)
+    assert out["evaluation"]["status"] == "INFEASIBLE"
+    nid = enoe.store(pg_db, p, out)
+    b, s = _ids(pg_db, nid, "FIRMA", "A")
+    with pytest.raises(psycopg.Error, match="INFEASIBLE"):
+        pg_db.execute(ALLOC, (nid, b, s, CAT))
+    pg_db.rollback()

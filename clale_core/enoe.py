@@ -13,6 +13,7 @@ import math
 import sys
 import uuid
 from collections import defaultdict
+from decimal import Decimal
 
 MODEL_VERSION = "enoe-1.2.0"
 RE_MIN = 60.0                                      # [GUESS] zadání v4
@@ -368,7 +369,9 @@ def solve(p: dict, include=("CONFIRMED",)) -> dict:
 
     allocs = []
     for (i, j, k, t), v in sorted(x.items()):
-        q = round(v.solution_value(), 6)
+        # zaokrouhlení dolů na 6 desetin: výsledek nikdy nepřekročí kapacitu (round() by mohl zaokrouhlit nahoru)
+        q = math.floor(v.solution_value() * 1e6 + 1e-9) / 1e6
+        q = min(q, math.floor(cap[(j, k, t)] * 1e6) / 1e6)
         if q > EPS:
             allocs.append({"buyer": i, "supplier": j, "category": k, "period": t, "quantity": q,
                            "unit_cost": unit_cost(i, j, k), "estimated_cost": round(q * unit_cost(i, j, k), 6),
@@ -407,7 +410,7 @@ def verify(p: dict, res: dict) -> None:
     blocked = {(l["buyer"], l["supplier"]) for l in p["links"] if not _usable(l)}
     cap = {(c["supplier"], c["category"], c["period"]): float(c["quantity"]) for c in p["capacity"]
            if c.get("capacity_class", "C0") != "NONE"}
-    used = defaultdict(float)
+    used = defaultdict(Decimal)
     for a in res["allocations"]:
         pair = (a["buyer"], a["supplier"])
         if pair not in usable or pair in blocked:
@@ -415,9 +418,10 @@ def verify(p: dict, res: dict) -> None:
         q = a["quantity"]
         if not (isinstance(q, (int, float)) and math.isfinite(q) and q > 0):
             raise AssertionError(f"invalid allocation quantity {q!r}")
-        used[(a["supplier"], a["category"], a["period"])] += q
+        used[(a["supplier"], a["category"], a["period"])] += Decimal(repr(q))
     for key, q in used.items():
-        if key not in cap or not q <= cap[key] + 1e-6:
+        # přesně, bez tolerance (Decimal: součet desetinných čísel bez chyby plovoucí čárky)
+        if key not in cap or not q <= Decimal(repr(cap[key])):
             raise AssertionError(f"capacity exceeded for {key}: {q} > {cap.get(key)}")
 
 
@@ -488,7 +492,8 @@ NS = uuid.UUID("6f1c2d1e-8a7b-4c55-9d3e-c1a1e0000012")
 
 
 def _uid(*parts) -> uuid.UUID:
-    return uuid.uuid5(NS, "|".join(str(x) for x in parts))
+    # JSON seznam: oddělovač uvnitř ID ("a|b") nemůže způsobit kolizi dvou různých klíčů
+    return uuid.uuid5(NS, json.dumps([str(x) for x in parts], ensure_ascii=False))
 
 
 def store(con, p: dict, out: dict) -> uuid.UUID:
