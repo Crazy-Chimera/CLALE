@@ -185,6 +185,36 @@ def _by_kind(members):
     return d
 
 
+ASSIGNED_ROLES = ("tech_supplier", "energy_specialist", "verifier")
+
+
+def _node_cap(p: dict) -> int:
+    """Kapacita uzlu v celých projektech (projekt nejde rozdělit)."""
+    return int(math.floor(p.get("capacity", 0.0)))
+
+
+def _assign(man: list[dict], nodes: list[dict]) -> dict:
+    """Přidělí každý podnik jednomu uzlu role tak, aby žádný uzel nepřekročil svou kapacitu.
+
+    Deterministicky: podniky podle ID; přednost má uzel ze stejného regionu, pak uzel s největší volnou
+    kapacitou, pak ID. Podnik bez volného uzlu zůstane nepřidělený (struktura pak neprojde NodeCapacity)."""
+    rem = {n["id"]: _node_cap(n) for n in nodes}
+    out = {}
+    for m in sorted(man, key=lambda m: m["id"]):
+        free = [n for n in nodes if rem[n["id"]] > 0]
+        if not free:
+            continue
+        n = min(free, key=lambda n: (n["region"] != m["region"], -rem[n["id"]], n["id"]))
+        rem[n["id"]] -= 1
+        out[m["id"]] = n["id"]
+    return out
+
+
+def _assignments(members: list[dict]) -> dict:
+    k = _by_kind(members)
+    return {role: _assign(k["manufacturer"], k[role]) for role in ASSIGNED_ROLES}
+
+
 def _hub_and_edges(variant: str, members: list[dict]):
     """Vztahy (dvojice ID) a zátěž koordinujících uzlů podle topologie."""
     k = _by_kind(members)
@@ -218,16 +248,17 @@ def _hub_and_edges(variant: str, members: list[dict]):
             for h in k["integrator"]:
                 add(h["id"], p["id"])
     elif variant == "B":                      # decentralizovaná síť: každý podnik samostatné smlouvy
-        tech = k["tech_supplier"]
+        asg = _assignments(members)           # dodavatel, specialista a ověřovatel v mezích své kapacity
         for i, m in enumerate(man):
-            local = [t for t in tech if t["region"] == m["region"]] or tech
-            t = local[i % len(local)] if local else None
+            t = asg["tech_supplier"].get(m["id"])
             if t:
-                add(t["id"], m["id"])
-                load[t["id"]] += 1
-            for role in ("energy_specialist", "verifier", "finance"):
-                if k[role]:
-                    add(k[role][i % len(k[role])]["id"], m["id"])
+                add(t, m["id"])
+                load[t] += 1
+            for role in ("energy_specialist", "verifier"):
+                if m["id"] in asg[role]:
+                    add(asg[role][m["id"]], m["id"])
+            if k["finance"]:                  # finance nemá kapacitu v projektech (posuzuje se Financial)
+                add(k["finance"][i % len(k["finance"])]["id"], m["id"])
     elif variant == "D":                      # sdílená infrastruktura u největšího dodavatele technologie
         tech = sorted(k["tech_supplier"], key=lambda p: (-p.get("capacity", 0), p["id"]))
         hub = tech[:1]
@@ -289,28 +320,38 @@ def _capacity(variant, k):
         if role == "finance":          # finance se posuzuje omezením Financial (kapitál ≥ investice)
             continue
         members = k[role][:1] if (variant == "A" and role == "integrator") else k[role]
-        caps[role] = sum(p.get("capacity", 0.0) for p in members)
+        caps[role] = float(sum(_node_cap(p) for p in members))
     return min(caps.values()) if caps else 0.0, caps
 
 
-def evaluate(pilot: dict, variant: str, member_ids) -> dict:
-    """Ω(S), tvrdá omezení, cíle MOO a MOST 2.0 pro strukturu varianty s danými účastníky."""
+def _node_problems(variant: str, members: list[dict], edges, load: dict, asg: dict) -> dict:
+    """Kapacita jednotlivých uzlů a propojení: přetížený uzel, nepřidělený podnik, člen bez vztahu."""
+    k = _by_kind(members)
+    byid = {p["id"]: p for p in members}
+    over = sorted(h for h, l in load.items() if "capacity" in byid[h] and l > _node_cap(byid[h]))
+    unassigned = sorted({m["id"] for m in k["manufacturer"] for role in ASSIGNED_ROLES
+                         if role in ROLE_NEEDS[variant] and m["id"] not in asg[role]})
+    linked = {x for e in edges for x in e}
+    isolated = sorted(p["id"] for p in members if p["id"] not in linked)
+    return {"overloaded": over, "unassigned": unassigned, "isolated": isolated}
+
+
+def _core(pilot: dict, variant: str, members: list[dict]) -> dict:
+    """Jediný výpočet Ω(S) a jeho částí; používá ho evaluate i hodnota koalice (Shapley), aby se nerozcházely."""
     allp = {p["id"]: p for p in pilot["participants"]}
-    members = [allp[i] for i in sorted(set(member_ids))]
     k = _by_kind(members)
     man = k["manufacturer"]
     top = TOPOLOGY[variant]
     edges, load = _hub_and_edges(variant, members)
-    legal = _legal(pilot, members, edges)
+    asg = _assignments(members)
     demand = float(len(man))
-    capacity, caps = _capacity(variant, k)
     investment = sum(m.get("investment", 0.0) for m in man)
-    capital = sum(f.get("capital", 0.0) for f in k["finance"])
     v_direct = sum(m.get("saving", 0.0) for m in man)
     v_synergy = top["synergy"] * investment / INVEST_YEARS
-    # aktivovaná kapacita dodavatelů technologie: projekty rozdělené podle kapacity
-    tech_cap = sum(t.get("capacity", 0.0) for t in k["tech_supplier"])
-    used = {t["id"]: (demand * t.get("capacity", 0.0) / tech_cap if tech_cap else 0.0) for t in k["tech_supplier"]}
+    # aktivovaná kapacita dodavatelů technologie: projekty skutečně přidělené v mezích kapacity uzlu
+    used = defaultdict(float)
+    for t in asg["tech_supplier"].values():
+        used[t] += 1.0
     v_capacity = sum(t.get("margin", 0.0) * used[t["id"]] for t in k["tech_supplier"])
     hhi = _hhi(load)
     v_resilience = RESILIENCE_SHARE * v_direct * (1.0 - hhi / 100.0)
@@ -319,6 +360,26 @@ def evaluate(pilot: dict, variant: str, member_ids) -> dict:
     hubs_risk = sum(allp[h].get("risk", 0.0) * w for h, w in load.items()) / sum(load.values()) if load else 100.0
     c_risk = RISK_SHARE * v_direct * hubs_risk / 100.0
     omega = v_direct + v_synergy + v_capacity + v_resilience - c_formation - c_operation - c_risk
+    return {"k": k, "man": man, "top": top, "edges": edges, "load": load, "asg": asg, "used": dict(used),
+            "demand": demand, "investment": investment, "v_direct": v_direct, "v_synergy": v_synergy,
+            "v_capacity": v_capacity, "v_resilience": v_resilience, "c_formation": c_formation,
+            "c_operation": c_operation, "c_risk": c_risk, "hhi": hhi, "omega": omega}
+
+
+def evaluate(pilot: dict, variant: str, member_ids) -> dict:
+    """Ω(S), tvrdá omezení, cíle MOO a MOST 2.0 pro strukturu varianty s danými účastníky."""
+    allp = {p["id"]: p for p in pilot["participants"]}
+    members = [allp[i] for i in sorted(set(member_ids))]
+    c = _core(pilot, variant, members)
+    k, man, top, edges, load, used = c["k"], c["man"], c["top"], c["edges"], c["load"], c["used"]
+    legal = _legal(pilot, members, edges)
+    demand, investment, v_direct = c["demand"], c["investment"], c["v_direct"]
+    v_synergy, v_capacity, v_resilience = c["v_synergy"], c["v_capacity"], c["v_resilience"]
+    c_formation, c_operation, c_risk, hhi, omega = (c["c_formation"], c["c_operation"], c["c_risk"], c["hhi"],
+                                                    c["omega"])
+    capacity, caps = _capacity(variant, k)
+    capital = sum(f.get("capital", 0.0) for f in k["finance"])
+    nodes = _node_problems(variant, members, edges, load, c["asg"])
     if not math.isfinite(omega):
         raise ValueError(f"Omega is not finite for variant {variant} (input values too large)")
     omega_r = round(omega, 6)                 # ven i do DB jde zaokrouhlené Ω, podmínka se počítá z něj
@@ -341,15 +402,20 @@ def evaluate(pilot: dict, variant: str, member_ids) -> dict:
         "legal": "PASS" if legal else "FAIL",
         "evidence_quality": round(eq, 6),
         "has_predicted": any(p.get("evidence_status") == "PREDICTED" for p in members),
+        "node_problems": nodes,
     }
-    res["epe"] = epe(pilot, variant, members, res, used, load)
+    res["epe"] = epe(pilot, variant, members, res, used, load, c["asg"])
     viability = res["epe"]["viability"]
-    essential_ok = all(pr["benefit"] >= pr["cost"] for pr in res["epe"]["profiles"] if pr["essential"])
+    # nezbytný účastník: stejná podmínka jako v jeho profilu (přínos ≥ náklad + vnější možnost)
+    essential_ok = all(pr["benefit"] >= pr["cost"] + pr["outside_option"]
+                       for pr in res["epe"]["profiles"] if pr["essential"])
     res["constraints"] = {
         "Legal": legal,
         "Omega>0": omega_r > 0,                   # Economic Equilibrium: struktura musí vytvářet hodnotu
         "NoRejectedEvidence": not any(p.get("evidence_status") == "REJECTED" for p in members),
         "Capacity>=Demand": demand > 0 and capacity >= demand,
+        "NodeCapacity": not nodes["overloaded"] and not nodes["unassigned"],   # žádný uzel nad svou kapacitou
+        "AllMembersConnected": not nodes["isolated"],                          # člen bez vztahu do sítě nepatří
         "Financial": investment > 0 and capital >= investment,
         "ParticipantViability>=min": viability >= VIABILITY_MIN,
         "EssentialBenefit>=Cost": essential_ok,
@@ -368,11 +434,16 @@ def _roles_ok(variant, members_ids, pilot) -> bool:
     capacity, _ = _capacity(variant, k)
     inv = sum(m.get("investment", 0.0) for m in k["manufacturer"])
     cap = sum(f.get("capital", 0.0) for f in k["finance"])
-    return capacity >= len(k["manufacturer"]) and cap >= inv
+    if not (capacity >= len(k["manufacturer"]) and cap >= inv):
+        return False
+    members = [allp[i] for i in members_ids]          # i kapacita jednotlivých uzlů (stejně jako NodeCapacity)
+    edges, load = _hub_and_edges(variant, members)
+    nodes = _node_problems(variant, members, edges, load, _assignments(members))
+    return not nodes["overloaded"] and not nodes["unassigned"]
 
 
 # --- EPE -----------------------------------------------------------------------------------------------
-def epe(pilot, variant, members, res, used, load) -> dict:
+def epe(pilot, variant, members, res, used, load, asg) -> dict:
     """PARTICIPANT PARTICIPATION PROFILE pro každého účastníka. Nic nepřiděluje ani nemění smlouvy."""
     k = _by_kind(members)
     n = len(members)
@@ -403,8 +474,10 @@ def epe(pilot, variant, members, res, used, load) -> dict:
             gets = "zakazky"
             if kind == "integrator" and variant in ("A", "C"):
                 handled = load.get(p["id"], 0.0)            # A a C: integrátor řídí své projekty
+            elif kind in ASSIGNED_ROLES:
+                handled = float(sum(1 for x in asg[kind].values() if x == p["id"]))   # skutečně přidělené
             else:
-                handled = projects / max(1, len(k[kind]))   # jinak se projekty dělí rovným dílem
+                handled = projects / max(1, len(k[kind]))   # integrátor v B, D, E: projekty rovným dílem
             benefit = p.get("fee", 0.0) * handled
             cost = op_share
         outside = p.get("outside_option", 0.0)
@@ -427,7 +500,7 @@ def nfs_band(nfs: float) -> str:
     for lo, name in NFS_BANDS:
         if nfs >= lo:
             return name
-    return "CRITICAL"
+    raise ValueError(f"NFS out of range: {nfs}")      # NaN nebo záporné NFS je chyba výpočtu, ne pásmo
 
 
 def most2(res: dict) -> dict:
@@ -484,9 +557,22 @@ def select_members(pilot: dict, variant: str, include_predicted: bool = False) -
             continue
         if len(chosen) + 1 > capacity or inv + m.get("investment", 0.0) > capital:
             continue
+        trial = support + chosen + [m]
+        edges, load = _hub_and_edges(variant, trial)
+        if _node_problems(variant, trial, edges, load, _assignments(trial))["overloaded"]:
+            continue                          # koordinující uzel by překročil svou kapacitu
         chosen.append(m)
         inv += m.get("investment", 0.0)
-    return sorted(p["id"] for p in support + chosen)
+    # podpůrný účastník bez jediného vztahu do struktury nepatří (nic nedodává, nesmí dostat přínos ani podíl)
+    members = support + chosen
+    for _ in range(len(members)):
+        edges, _load = _hub_and_edges(variant, members)
+        linked = {x for e in edges for x in e}
+        kept = [p for p in members if p["id"] in linked or p["kind"] == "manufacturer"]
+        if len(kept) == len(members):
+            break
+        members = kept
+    return sorted(p["id"] for p in members)
 
 
 def dominates(a: dict, b: dict) -> bool:
@@ -573,24 +659,11 @@ def coalition_value(pilot: dict, variant: str):
 
 def evaluate_light(pilot, variant, member_ids) -> float:
     allp = {p["id"]: p for p in pilot["participants"]}
-    members = [allp[i] for i in member_ids]
-    k = _by_kind(members)
-    man = k["manufacturer"]
-    top = TOPOLOGY[variant]
-    edges, load = _hub_and_edges(variant, members)
-    if not _legal(pilot, members, edges):
+    members = [allp[i] for i in sorted(set(member_ids))]
+    c = _core(pilot, variant, members)
+    if not _legal(pilot, members, c["edges"]):
         return 0.0
-    demand = float(len(man))
-    investment = sum(m.get("investment", 0.0) for m in man)
-    v_direct = sum(m.get("saving", 0.0) for m in man)
-    tech_cap = sum(t.get("capacity", 0.0) for t in k["tech_supplier"])
-    v_capacity = sum(t.get("margin", 0.0) * demand * t.get("capacity", 0.0) / tech_cap
-                     for t in k["tech_supplier"]) if tech_cap else 0.0
-    hhi = _hhi(load)
-    hubs_risk = sum(allp[h].get("risk", 0.0) * w for h, w in load.items()) / sum(load.values()) if load else 100.0
-    return (v_direct + top["synergy"] * investment / INVEST_YEARS + v_capacity
-            + RESILIENCE_SHARE * v_direct * (1.0 - hhi / 100.0) - top["edge_cost"] * len(edges)
-            - top["member_cost"] * len(members) - RISK_SHARE * v_direct * hubs_risk / 100.0)
+    return c["omega"]
 
 
 def nvd(pilot: dict, s: dict, seed: int = 0, samples: int = 200) -> dict:
@@ -605,9 +678,18 @@ def nvd(pilot: dict, s: dict, seed: int = 0, samples: int = 200) -> dict:
         raise AssertionError(f"v(N) {sh['grand_coalition']} != Omega {s['omega']}")
     if not math.isclose(sh["sum"], s["omega"], rel_tol=1e-9, abs_tol=1e-6):
         raise AssertionError("Shapley values do not sum to Omega")
-    contributions = [{"participant": p, "value": x,
+    # na 6 desetin; zbytek zaokrouhlení jde k největšímu podílu, aby součet uložených hodnot byl přesně Ω(S)
+    q6 = Decimal("0.000001")
+    vals = {p: Decimal(repr(x)).quantize(q6) for p, x in sh["values"].items()}
+    residual = Decimal(repr(s["omega"])).quantize(q6) - sum(vals.values())
+    if abs(residual) > q6 * (len(vals) + 1) + Decimal("1e-6") * max(Decimal(1), abs(Decimal(repr(s["omega"])))):
+        raise AssertionError(f"Shapley rounding residual too large: {residual}")
+    if vals:
+        top_p = min(vals, key=lambda p: (-abs(vals[p]), p))
+        vals[top_p] += residual
+    contributions = [{"participant": p, "value": float(x),
                       "double_count_key": f"{s['structure_key']}|{p}|CONTRIBUTION_VALUE|SHAPLEY"}
-                     for p, x in sorted(sh["values"].items())]
+                     for p, x in sorted(vals.items())]
     # marginální příspěvek v(N) − v(N∖{i}): druhá metoda ze zadání (bod 9); součet se nerovná Ω a nesčítá se se Shapley
     marginal_contributions = [{"participant": p, "value": round(x, 6),
                                "double_count_key": f"{s['structure_key']}|{p}|CONTRIBUTION_VALUE|MARGINAL"}

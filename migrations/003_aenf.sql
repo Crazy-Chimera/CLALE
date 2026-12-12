@@ -126,7 +126,10 @@ CREATE TABLE contribution_records (
     value_category TEXT NOT NULL CHECK (value_category IN ('ECONOMIC_VALUE', 'CONTRIBUTION_VALUE', 'NETWORK_VALUE',
         'CONTRACTUAL_REWARD', 'MOST_CREDIT')),
     method TEXT NOT NULL CHECK (method IN ('DIRECT', 'COUNTERFACTUAL', 'MARGINAL', 'SHAPLEY')),
-    double_count_key TEXT NOT NULL CHECK (has_value(double_count_key)),
+    -- klíč dvojího započtení nese kategorii a metodu: '<struktura>|<účastník>|<kategorie>|<metoda>'.
+    -- Metody jsou alternativní odhady téže hodnoty; součty se dělají vždy jen v rámci jedné metody.
+    double_count_key TEXT NOT NULL CHECK (has_value(double_count_key)
+        AND double_count_key LIKE '%|' || value_category || '|' || method),
     evidence_reference TEXT NOT NULL CHECK (has_value(evidence_reference)),
     verification_status TEXT NOT NULL CHECK (verification_status IN
         ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
@@ -187,6 +190,11 @@ END $$;
 CREATE TRIGGER formation_opportunities_predicted BEFORE INSERT ON formation_opportunities
     FOR EACH ROW EXECUTE FUNCTION check_predicted_gap();
 
+-- porovnání odkazů bez ohledu na velikost písmen a oddělovače (pomlčky, mezery, tečky...)
+CREATE FUNCTION alnum(x TEXT) RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+    SELECT regexp_replace(lower(x), '[^0-9a-z]', '', 'g')
+$$;
+
 -- Invariant 14, souběh: každé vložení NFP i příspěvku nejdřív zapíše do jednoho společného řádku zámku.
 -- Druhá souběžná transakce v READ COMMITTED počká na potvrzení první a další dotaz už vidí její data;
 -- REPEATABLE READ a SERIALIZABLE druhou transakci odmítnou (could not serialize). Teprve potom kontrola odkazu.
@@ -217,10 +225,9 @@ CREATE FUNCTION check_contribution_not_from_permit() RETURNS TRIGGER LANGUAGE pl
 BEGIN
     PERFORM touch_nfp_guard();
     IF EXISTS (SELECT 1 FROM network_formation_permits n
-               WHERE position(lower(n.id::text) IN lower(NEW.evidence_reference)) > 0
-                  OR position(replace(lower(n.id::text), '-', '') IN replace(lower(NEW.evidence_reference), '-', '')) > 0
-                  OR position(lower(n.permit_code) IN lower(NEW.evidence_reference)) > 0
-                  OR position(lower(split_part(n.permit_code, '-', 3)) IN lower(NEW.evidence_reference)) > 0) THEN
+               WHERE position(alnum(n.id::text) IN alnum(NEW.evidence_reference)) > 0
+                  OR position(alnum(n.permit_code) IN alnum(NEW.evidence_reference)) > 0
+                  OR position(alnum(split_part(n.permit_code, '-', 3)) IN alnum(NEW.evidence_reference)) > 0) THEN
         RAISE EXCEPTION 'contribution: evidence must not be a network formation permit';
     END IF;
     RETURN NEW;
@@ -234,9 +241,8 @@ DECLARE tag TEXT := lower(split_part(NEW.permit_code, '-', 3));
 BEGIN
     PERFORM touch_nfp_guard();
     IF EXISTS (SELECT 1 FROM contribution_records c
-               WHERE position(lower(NEW.id::text) IN lower(c.evidence_reference)) > 0
-                  OR position(replace(lower(NEW.id::text), '-', '') IN replace(lower(c.evidence_reference), '-', '')) > 0
-                  OR position(tag IN lower(c.evidence_reference)) > 0) THEN
+               WHERE position(alnum(NEW.id::text) IN alnum(c.evidence_reference)) > 0
+                  OR position(alnum(tag) IN alnum(c.evidence_reference)) > 0) THEN
         RAISE EXCEPTION 'permit: a contribution already references this permit';
     END IF;
     RETURN NEW;

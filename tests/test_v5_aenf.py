@@ -39,7 +39,9 @@ def test_acceptance_cli_pareto_nfs_shapley():
     with redirect_stdout(buf):
         assert aenf.main(["--pilot", str(ROOT / "data" / "SYNTHETIC" / "pilot_50.json")]) == 0
     out = json.loads(buf.getvalue())
-    assert out["pareto"] == ["A", "B", "C"]          # sítě A–C z oddílu XIV
+    # sítě A–C z oddílu XIV jsou v Pareto množině; D (sdílená infrastruktura) se po zavedení kapacity uzlů
+    # zmenšila na 7 projektů (kapacita T07) a vyhrává v regionálním cíli, takže je také nedominovaná
+    assert out["pareto"] == ["A", "B", "C", "D"]
     for key in out["pareto"]:
         s = _s(out, key)
         assert 0 <= s["most"]["NFS"] <= 100 and s["most"]["NFS_band"]
@@ -82,8 +84,9 @@ def test_pareto_has_no_single_winner_and_no_dominated():
     for a in front:
         for b in front:
             assert not aenf.dominates(a["objectives"], b["objectives"])
-    d = _s(OUT, "D")
-    assert any(aenf.dominates(f["objectives"], d["objectives"]) for f in front)
+    others = [s for s in OUT["structures"] if not s["in_pareto"] and s["status"] in ("PROPOSED", "READY")]
+    for o in others:                     # struktura mimo Pareto, která prošla omezeními, musí být dominovaná
+        assert any(aenf.dominates(f["objectives"], o["objectives"]) for f in front)
 
 
 # --- invariant 13 -------------------------------------------------------------------------------------------
@@ -190,7 +193,7 @@ def test_epe_essential_participant_benefit_at_least_cost():
         s = _s(OUT, key)
         ess = [pr for pr in s["epe"]["profiles"] if pr["essential"]]
         assert ess, "aspoň jeden nezbytný účastník"
-        assert all(pr["benefit"] >= pr["cost"] for pr in ess)
+        assert all(pr["benefit"] >= pr["cost"] + pr["outside_option"] for pr in ess)
         assert all(0 <= pr["participation_score"] <= 100 for pr in s["epe"]["profiles"])
 
 
@@ -492,10 +495,12 @@ CONTRIB = """INSERT INTO contribution_records (structure_id, entity_id, contribu
 def test_k1_3_same_participant_contribution_twice_or_non_member_refused(pg_db):
     sid = _structure(pg_db)
     e = _cand(pg_db, sid)
-    pg_db.execute(CONTRIB, (sid, e, "CONTRIBUTION_VALUE", "SHAPLEY", "k1", "model", "PREDICTED", None))
-    for args in ((sid, e, "CONTRIBUTION_VALUE", "SHAPLEY", "k2", "model", "PREDICTED", None),
-                 (sid, "00000000-0000-0000-0000-000000000001", "CONTRIBUTION_VALUE", "SHAPLEY", "k3", "model",
-                  "PREDICTED", None)):
+    key = "t|M01|CONTRIBUTION_VALUE|SHAPLEY"
+    pg_db.execute(CONTRIB, (sid, e, "CONTRIBUTION_VALUE", "SHAPLEY", key, "model", "PREDICTED", None))
+    for args in ((sid, e, "CONTRIBUTION_VALUE", "SHAPLEY", "t2|M01|CONTRIBUTION_VALUE|SHAPLEY", "model", "PREDICTED",
+                  None),
+                 (sid, "00000000-0000-0000-0000-000000000001", "CONTRIBUTION_VALUE", "SHAPLEY",
+                  "t3|X|CONTRIBUTION_VALUE|SHAPLEY", "model", "PREDICTED", None)):
         pg_db.execute("SAVEPOINT s")
         with pytest.raises(psycopg.Error):
             pg_db.execute(CONTRIB, args)
@@ -514,7 +519,7 @@ def test_k1_4_credit_or_reward_never_from_permit(pg_db, ref):
     for cat in ("MOST_CREDIT", "CONTRACTUAL_REWARD", "CONTRIBUTION_VALUE"):
         pg_db.execute("SAVEPOINT s")
         with pytest.raises(psycopg.Error):
-            pg_db.execute(CONTRIB, (sid, e, cat, "DIRECT", "k" + cat, ref, "VERIFIED", "2027-01-01"))
+            pg_db.execute(CONTRIB, (sid, e, cat, "DIRECT", f"t|M01|{cat}|DIRECT", ref, "VERIFIED", "2027-01-01"))
         pg_db.execute("ROLLBACK TO SAVEPOINT s")
     pg_db.rollback()
 
@@ -608,7 +613,7 @@ def test_k2_1_credit_and_reward_do_not_exist_before_rhe14(pg_db, cat):
     sid = _structure(pg_db)
     e = _cand(pg_db, sid)
     with pytest.raises(psycopg.Error):
-        pg_db.execute(CONTRIB, (sid, e, cat, "DIRECT", "k", "contract:123", "VERIFIED", "2027-01-01"))
+        pg_db.execute(CONTRIB, (sid, e, cat, "DIRECT", f"t|M01|{cat}|DIRECT", "contract:123", "VERIFIED", "2027-01-01"))
     pg_db.rollback()
 
 
@@ -616,7 +621,8 @@ def test_k2_1_permit_refused_if_contribution_already_references_it(pg_db):
     """Pořadí vkládání: příspěvek s odkazem na budoucí NFP, pak NFP → NFP odmítnuto."""
     sid = _structure(pg_db)
     e = _cand(pg_db, sid)
-    pg_db.execute(CONTRIB, (sid, e, "CONTRIBUTION_VALUE", "DIRECT", "k", "ref 0000ABCD", "VERIFIED", "2027-01-01"))
+    pg_db.execute(CONTRIB, (sid, e, "CONTRIBUTION_VALUE", "DIRECT", "t|M01|CONTRIBUTION_VALUE|DIRECT", "ref 0000ABCD", "VERIFIED",
+                            "2027-01-01"))
     with pytest.raises(psycopg.Error, match="already references this permit"):
         pg_db.execute("""INSERT INTO network_formation_permits (structure_id, permit_code, permit_type, mandate_scope,
             exclusivity_status, contractual_status, valid_until, status) VALUES (%s, 'NFP-2027-0000ABCD-A', 'NFP-A',
@@ -686,7 +692,8 @@ def test_k3_3_concurrent_permit_and_referencing_contribution(pg_db, isolation, o
     e = _cand(pg_db, sid)
     pg_db.commit()
     p_args = (sid,)
-    c_args = (sid, e, "CONTRIBUTION_VALUE", "DIRECT", "k", "mandate DEADBEEF", "VERIFIED", "2027-01-01")
+    c_args = (sid, e, "CONTRIBUTION_VALUE", "DIRECT", "t|M01|CONTRIBUTION_VALUE|DIRECT", "mandate DEADBEEF", "VERIFIED",
+              "2027-01-01")
     if order == "permit_first":
         errors = _race(pg_db.info.dsn, isolation, PERMIT, p_args, CONTRIB, c_args)
     else:
@@ -754,3 +761,83 @@ def test_k3_2_pilot_detected_gaps_ignore_predicted_participants():
     det_conf = sorted((g["capability"], g["opportunity_type"], g["quantity"]) for g in aenf.gaps(conf)
                       if g["status"] == "DETECTED")
     assert det == det_conf
+
+
+# --- Kontrolor, 4. kolo --------------------------------------------------------------------------------------
+def test_k4_b1_no_node_over_its_capacity_and_no_isolated_member():
+    """Kapacita platí pro každý uzel, ne jen v součtu; člen bez vztahu ve struktuře není."""
+    allp = {p["id"]: p for p in PILOT["participants"]}
+    for s in OUT["structures"]:
+        members = [allp[i] for i in s["members"]]
+        edges, load = aenf._hub_and_edges(s["variant"], members)
+        over = {h: l for h, l in load.items() if "capacity" in allp[h] and l > math.floor(allp[h]["capacity"])}
+        linked = {x for e in edges for x in e}
+        if s["status"] in ("PROPOSED", "READY") or s["in_pareto"]:
+            assert over == {} and set(s["members"]) <= linked, (s["structure_key"], over)
+        asg = aenf._assignments(members)
+        for role, a in asg.items():
+            for n in {x for x in a.values()}:
+                assert sum(1 for x in a.values() if x == n) <= math.floor(allp[n]["capacity"])
+
+
+def test_k4_b1_overloaded_hub_fails_node_capacity():
+    """Struktura D se všemi podniky přetíží sdílenou infrastrukturu (T07, kapacita 7) a neprojde."""
+    ids = sorted(set(_s(OUT, "D")["members"]) | {p["id"] for p in PILOT["participants"]
+                                                 if p["kind"] == "manufacturer" and p["evidence_status"] == "VERIFIED"})
+    ev = aenf.evaluate(PILOT, "D", ids)
+    assert "T07" in ev["node_problems"]["overloaded"] and ev["constraints"]["NodeCapacity"] is False
+    assert aenf.status_of(ev) == "REJECTED"
+
+
+def test_k4_b1_epe_and_shapley_follow_real_assignment():
+    """Dodavatel bez přiděleného projektu nemá přínos z marže; přínos = marže × přidělené projekty."""
+    b = _s(OUT, "B")
+    allp = {p["id"]: p for p in PILOT["participants"]}
+    asg = aenf._assignments([allp[i] for i in b["members"]])["tech_supplier"]
+    for pr in b["epe"]["profiles"]:
+        if pr["kind"] == "tech_supplier":
+            n = sum(1 for x in asg.values() if x == pr["participant"])
+            assert n >= 1 and pr["benefit"] == pytest.approx(allp[pr["participant"]].get("margin", 0.0) * n)
+
+
+def test_k4_d1_nfp_reference_with_other_separators_refused(pg_db):
+    sid = _structure(pg_db)
+    e = _cand(pg_db, sid)
+    pid = pg_db.execute(PERMIT + " RETURNING id", (sid,)).fetchone()["id"]
+    spaced = " ".join(str(pid).replace("-", "")[i:i + 4] for i in range(0, 32, 4))
+    for ref in ("mandate DEAD-BEEF", "DEAD BEEF", "dead.beef", spaced):
+        pg_db.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error, match="network formation permit"):
+            pg_db.execute(CONTRIB, (sid, e, "CONTRIBUTION_VALUE", "DIRECT", "t|M01|CONTRIBUTION_VALUE|DIRECT", ref,
+                                    "VERIFIED", "2027-01-01"))
+        pg_db.execute("ROLLBACK TO SAVEPOINT s")
+    pg_db.rollback()
+
+
+@pytest.mark.parametrize("key", ["C|M01|saving", "C|M01|CONTRIBUTION_VALUE|COUNTERFACTUAL", "C|M01|NETWORK_VALUE|DIRECT"])
+def test_k4_d2_double_count_key_bound_to_category_and_method(pg_db, key):
+    sid = _structure(pg_db)
+    e = _cand(pg_db, sid)
+    with pytest.raises(psycopg.Error):
+        pg_db.execute(CONTRIB, (sid, e, "CONTRIBUTION_VALUE", "DIRECT", key, "doc:1", "VERIFIED", "2027-01-01"))
+    pg_db.rollback()
+
+
+def test_k4_d3_essential_participant_outside_option_counts():
+    p = copy.deepcopy(PILOT)
+    next(x for x in p["participants"] if x["id"] == "I01")["outside_option"] = 500000
+    c = _s(aenf.run(p), "C")
+    assert c["constraints"]["EssentialBenefit>=Cost"] is False and c["status"] == "REJECTED" and not c["in_pareto"]
+
+
+def test_k4_d4_stored_shapley_sums_exactly_to_stored_omega(pg_db):
+    aenf.store(pg_db, PILOT, OUT)
+    rows = pg_db.execute("""SELECT s.estimated_network_value AS v, sum(c.contribution_value) AS sm
+        FROM economic_structures s JOIN contribution_records c ON c.structure_id = s.id AND c.method = 'SHAPLEY'
+        GROUP BY s.id, s.estimated_network_value""").fetchall()
+    assert rows and all(r["v"] == r["sm"] for r in rows)
+
+
+def test_k4_d5_nfs_band_out_of_range_raises():
+    with pytest.raises(ValueError):
+        aenf.nfs_band(float("nan"))

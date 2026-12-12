@@ -70,7 +70,9 @@ python -m clale_core.aenf --pilot data/SYNTHETIC/pilot_50.json [--store]
 - Mezery (ECONOMIC_GAP_OBJECT), komplementarita ECoI (= ECI z RHE 1.3, přejmenováno kvůli ECI z RHE 1.1).
 - Varianty A–E (A centrální integrátor, B decentralizovaná síť, C regionální klastr, D sdílená infrastruktura,
   E finančně koordinovaný ekosystém – pořadí podle oddílu III a zadání), Ω(S) > 0 s tvrdými omezeními (Legal, Capacity ≥ Demand, Financial, ParticipantViability ≥ 50,
-  nezbytný účastník přínos ≥ náklad, EvidenceQuality ≥ 60), Pareto množina přes 6 cílů.
+  nezbytný účastník přínos ≥ náklad + vnější možnost, EvidenceQuality ≥ 60, NodeCapacity: žádný uzel nad svou
+  kapacitou v celých projektech, AllMembersConnected: člen bez vztahu do struktury nepatří), Pareto množina přes 6 cílů.
+  V pilotu je Pareto A, B, C a D (D se kapacitou T07 zmenšila na 7 projektů a vyhrává v regionálním cíli).
 - EPE profily účasti, NVD (Shapley přesně do 12 hráčů, jinak Monte Carlo se semínkem) i marginální příspěvek v(N) − v(N∖{i});
   obě metody se ukládají zvlášť (method SHAPLEY / MARGINAL) a nesčítají se. Kredity a odměny v DB zatím neexistují (až RHE 1.4),
   5 oddělených kategorií hodnoty. NFP jen jako evidence mandátu: bez hodnoty, nevýhradní, odměna jen smlouvou.
