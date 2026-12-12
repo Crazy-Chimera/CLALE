@@ -138,3 +138,11 @@ Příprava kontaktů a smluv je pouze auditovaná; modul neposílá komunikaci, 
 Návrh musí být `PROPOSED` nebo `READY`, bez predikovaných účastníků a právně přípustný. Výsledky a EAC-V
 vznikají pouze po ověřené realizaci a samostatném lidském schválení. `004_activation_protocol.sql` doplňuje
 aktivační případy, účastníky, schválení, smluvní reference, výsledky, příspěvky, kredity a frikční záznamy.
+
+## MOST VALUE 2.0
+
+`clale_core.most_value` odděluje EAV, Contribution Score/Share, důkazní důvěryhodnost, DCI, NPV, K_AB, Φ
+a latentní LVI. EAC zůstává interní a je vydávatelný jen po ověřeném výsledku a lidském schválení.
+Migrace `005_most_value.sql` přidává historii původu hodnoty, proti-faktických modelů, důkazy, atributy,
+kontroly MOST/DCI, ERC, K_AB, Φ snapshoty a předběžné LVDE posouzení. Předběžná hodnota nikdy nevzniká
+automaticky jako EAC; peněžní platby, převody a smluvní nároky zůstávají mimo MVP.
