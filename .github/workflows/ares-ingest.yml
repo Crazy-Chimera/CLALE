@@ -41,16 +41,27 @@ jobs:
             --output data/ares/ares_vreo_all.tar.gz "$ARES_URL"
           test -s data/ares/ares_vreo_all.tar.gz
 
-      - name: Verify downloaded snapshot
+      - name: Verify snapshot and inventory archive without extracting
         shell: bash
         run: |
           set -euo pipefail
-          test -s data/ares/ares_vreo_all.tar.gz
-          gzip --test data/ares/ares_vreo_all.tar.gz
-          sha256sum data/ares/ares_vreo_all.tar.gz | tee data/ares/sha256.txt
-          stat --format='%n %s bytes' data/ares/ares_vreo_all.tar.gz | tee data/ares/manifest.txt
+          archive=data/ares/ares_vreo_all.tar.gz
+          test -s "$archive"
+          gzip --test "$archive"
+          sha256sum "$archive" | tee data/ares/sha256.txt
+          stat --format='%n %s bytes' "$archive" | tee data/ares/manifest.txt
+          tar -tzf "$archive" > data/ares/archive-members.txt
+          test -s data/ares/archive-members.txt
+          {
+            echo '## ARES archive inventory'
+            echo 'First 30 member paths (no extraction):'
+            echo '```text'
+            sed -n '1,30p' data/ares/archive-members.txt
+            echo '```'
+            echo "Member count: $(wc -l < data/ares/archive-members.txt)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Archive raw snapshot
+      - name: Archive raw snapshot and inventory
         uses: actions/upload-artifact@v4
         with:
           name: ares-vreo-all-${{ github.run_number }}
@@ -59,5 +70,6 @@ jobs:
             data/ares/headers.txt
             data/ares/sha256.txt
             data/ares/manifest.txt
+            data/ares/archive-members.txt
           if-no-files-found: error
           retention-days: 30
