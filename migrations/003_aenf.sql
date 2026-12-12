@@ -37,6 +37,8 @@ CREATE TABLE economic_structures (
     CHECK (NOT in_pareto OR (legal_status = 'PASS' AND hard_constraints_pass)),
     -- Pareto jen z navržených struktur bez predikovaných účastníků (invariant 15)
     CHECK (NOT in_pareto OR (NOT has_predicted AND formation_status IN ('PROPOSED', 'READY'))),
+    -- Economic Equilibrium: navržená struktura musí vytvářet kladnou hodnotu
+    CHECK (formation_status NOT IN ('PROPOSED', 'READY') OR COALESCE(estimated_network_value > 0, FALSE)),
     -- regulatorní brána: Legal = FAIL ⇒ REJECTED bez ohledu na NFS
     CHECK (legal_status = 'PASS' OR formation_status = 'REJECTED'),
     -- invariant 15: predikovaný účastník nebo potřeba ⇒ jen scénář, nikdy READY
@@ -130,8 +132,9 @@ CREATE TABLE contribution_records (
         ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
     verified_at TIMESTAMP,
     CHECK ((verification_status = 'VERIFIED') = (verified_at IS NOT NULL)),
-    -- invariant 14: odměna a kredit jen z ověřeného výsledku, nikdy z modelu ani z NFP
-    CHECK (value_category NOT IN ('CONTRACTUAL_REWARD', 'MOST_CREDIT') OR verification_status = 'VERIFIED'),
+    -- invariant 14: odměna a kredit v T-001 vůbec nevznikají. Vzniknou až v RHE 1.4 z ověřeného výsledku
+    -- (samostatná tabulka s vazbou na ověření), nikdy z modelu ani z NFP.
+    CHECK (value_category NOT IN ('CONTRACTUAL_REWARD', 'MOST_CREDIT')),
     -- důkazem nikdy není záznam NFP (ani jeho kód kdekoli v textu; ID záznamu hlídá trigger)
     CHECK (evidence_reference !~* 'nfp'),
     -- invariant 13: stejný subjekt má v jedné struktuře, kategorii a metodě jen jeden příspěvek
@@ -155,6 +158,10 @@ CREATE TABLE structure_scenarios (
 -- která je SCENARIO nebo REJECTED a není v Pareto.
 CREATE FUNCTION check_ready_candidate() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
+    IF NEW.evidence_status = 'REJECTED' AND EXISTS (SELECT 1 FROM economic_structures s WHERE s.id = NEW.structure_id
+            AND (s.in_pareto OR s.formation_status IN ('PROPOSED', 'READY'))) THEN
+        RAISE EXCEPTION 'structure: participant with rejected evidence in a proposed structure';
+    END IF;
     IF NEW.evidence_status = 'PREDICTED' AND NOT EXISTS (SELECT 1 FROM economic_structures s
             WHERE s.id = NEW.structure_id AND s.has_predicted AND NOT s.in_pareto
               AND s.formation_status IN ('SCENARIO', 'REJECTED')) THEN
@@ -186,13 +193,29 @@ BEGIN
     IF EXISTS (SELECT 1 FROM network_formation_permits n
                WHERE position(lower(n.id::text) IN lower(NEW.evidence_reference)) > 0
                   OR position(replace(lower(n.id::text), '-', '') IN replace(lower(NEW.evidence_reference), '-', '')) > 0
-                  OR position(lower(n.permit_code) IN lower(NEW.evidence_reference)) > 0) THEN
+                  OR position(lower(n.permit_code) IN lower(NEW.evidence_reference)) > 0
+                  OR position(lower(split_part(n.permit_code, '-', 3)) IN lower(NEW.evidence_reference)) > 0) THEN
         RAISE EXCEPTION 'contribution: evidence must not be a network formation permit';
     END IF;
     RETURN NEW;
 END $$;
 CREATE TRIGGER contribution_records_not_from_permit BEFORE INSERT ON contribution_records
     FOR EACH ROW EXECUTE FUNCTION check_contribution_not_from_permit();
+
+-- i obráceně: NFP nejde založit, když už nějaký příspěvek odkazuje na jeho ID, kód nebo jeho jednoznačnou část
+CREATE FUNCTION check_permit_not_referenced() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+DECLARE tag TEXT := lower(split_part(NEW.permit_code, '-', 3));
+BEGIN
+    IF EXISTS (SELECT 1 FROM contribution_records c
+               WHERE position(lower(NEW.id::text) IN lower(c.evidence_reference)) > 0
+                  OR position(replace(lower(NEW.id::text), '-', '') IN replace(lower(c.evidence_reference), '-', '')) > 0
+                  OR position(tag IN lower(c.evidence_reference)) > 0) THEN
+        RAISE EXCEPTION 'permit: a contribution already references this permit';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER network_formation_permits_not_referenced BEFORE INSERT ON network_formation_permits
+    FOR EACH ROW EXECUTE FUNCTION check_permit_not_referenced();
 
 -- Legal: struktura PROPOSED/READY nesmí obsahovat zakázaný vztah; Pareto struktura taky ne.
 CREATE FUNCTION check_structure_relationship() RETURNS TRIGGER LANGUAGE plpgsql AS $$

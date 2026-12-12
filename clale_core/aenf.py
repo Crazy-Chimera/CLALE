@@ -87,6 +87,8 @@ def validate(pilot: dict) -> None:
         for a, b in pilot.get(field, []):
             if a not in known or b not in known:
                 raise ValueError(f"{field}: unknown participant {a}-{b}")
+            if a == b:
+                raise ValueError(f"{field}: pair of the same participant {a}")
 
 
 # --- ECONOMIC_GAP_OBJECT a ECoI ------------------------------------------------------------------------------
@@ -308,6 +310,7 @@ def evaluate(pilot: dict, variant: str, member_ids) -> dict:
     omega = v_direct + v_synergy + v_capacity + v_resilience - c_formation - c_operation - c_risk
     if not math.isfinite(omega):
         raise ValueError(f"Omega is not finite for variant {variant} (input values too large)")
+    omega_r = round(omega, 6)                 # ven i do DB jde zaokrouhlené Ω, podmínka se počítá z něj
     eq = sum(p.get("evidence_quality", 0.0) for p in members) / len(members) if members else 0.0
     regional = (100.0 * sum(1 for m in man if any(allp[h]["region"] == m["region"] for h in load
                                                    if (min(h, m["id"]), max(h, m["id"])) in set(edges)))
@@ -333,7 +336,8 @@ def evaluate(pilot: dict, variant: str, member_ids) -> dict:
     essential_ok = all(pr["benefit"] >= pr["cost"] for pr in res["epe"]["profiles"] if pr["essential"])
     res["constraints"] = {
         "Legal": legal,
-        "Omega>0": omega > 0,                     # Economic Equilibrium: struktura musí vytvářet hodnotu
+        "Omega>0": omega_r > 0,                   # Economic Equilibrium: struktura musí vytvářet hodnotu
+        "NoRejectedEvidence": not any(p.get("evidence_status") == "REJECTED" for p in members),
         "Capacity>=Demand": demand > 0 and capacity >= demand,
         "Financial": investment > 0 and capital >= investment,
         "ParticipantViability>=min": viability >= VIABILITY_MIN,
@@ -445,7 +449,8 @@ def status_of(res: dict) -> str:
 # --- generátor variant ------------------------------------------------------------------------------
 def select_members(pilot: dict, variant: str, include_predicted: bool = False) -> list[str]:
     """Účastníci varianty: podpůrné role podle topologie, podniky podle výnosnosti do kapacity a kapitálu."""
-    ps = [p for p in pilot["participants"] if include_predicted or p.get("evidence_status") != "PREDICTED"]
+    ps = [p for p in pilot["participants"] if p.get("evidence_status") != "REJECTED"
+          and (include_predicted or p.get("evidence_status") != "PREDICTED")]
     k = _by_kind(ps)
     support = []
     for role in ROLE_NEEDS[variant]:
@@ -584,8 +589,11 @@ def nvd(pilot: dict, s: dict, seed: int = 0, samples: int = 200) -> dict:
     """
     v = coalition_value(pilot, s["variant"])
     sh = shapley(s["members"], v, seed=seed, samples=samples)
-    if sorted(sh["values"]) != sorted(s["members"]):
-        raise AssertionError("contributions must cover each member exactly once")
+    # křížová kontrola dvěma nezávislými výpočty: v(N) z coalition_value musí být Ω(S) z evaluate
+    if not math.isclose(sh["grand_coalition"], s["omega"], rel_tol=1e-9, abs_tol=1e-6):
+        raise AssertionError(f"v(N) {sh['grand_coalition']} != Omega {s['omega']}")
+    if not math.isclose(sh["sum"], s["omega"], rel_tol=1e-9, abs_tol=1e-6):
+        raise AssertionError("Shapley values do not sum to Omega")
     contributions = [{"participant": p, "value": x,
                       "double_count_key": f"{s['structure_key']}|{p}|CONTRIBUTION_VALUE|SHAPLEY"}
                      for p, x in sorted(sh["values"].items())]
@@ -626,9 +634,10 @@ def _uid(*parts) -> uuid.UUID:
     return uuid.uuid5(NS, json.dumps([str(x) for x in parts], ensure_ascii=False))
 
 
-def structure_id(h: str, key: str, seed: int, samples: int) -> uuid.UUID:
-    """ID struktury zahrnuje vstup i semínko a počet vzorků Shapley (jiný běh = jiný záznam, nic se nezahodí)."""
-    return _uid("structure", h, key, seed, samples)
+def structure_id(h: str, key: str, seed: int = 0, samples: int = 0) -> uuid.UUID:
+    """ID struktury = vstup + varianta. Semínko Shapley do ID nepatří (jinak by stejná struktura byla v DB dvakrát
+    a příspěvky by se započetly dvakrát); store() odmítne uložit jiné parametry Shapley ke stejné struktuře."""
+    return _uid("structure", h, key)
 
 
 def input_hash(pilot: dict) -> str:
@@ -678,9 +687,15 @@ def store(con, pilot: dict, out: dict) -> list[uuid.UUID]:
     allp = {p["id"]: p for p in pilot["participants"]}
     ins = "ON CONFLICT (id) DO NOTHING"
     ids = []
+    shap_ref = f"model:{MODEL_VERSION}:{h[:12]}:seed={out['seed']}:samples={out['samples']}"
     for s in out["structures"]:
         sid = structure_id(h, s["structure_key"], out["seed"], out["samples"])
         ids.append(sid)
+        prev = {r["evidence_reference"] for r in con.execute(
+            "SELECT DISTINCT evidence_reference FROM contribution_records WHERE structure_id = %s AND method = "
+            "'SHAPLEY'", (sid,))}
+        if prev and prev != {shap_ref}:
+            raise ValueError(f"structure {s['structure_key']} already stored with other Shapley parameters: {prev}")
         con.execute(
             "INSERT INTO economic_structures (id, structure_type, variant, structure_name, region, sector, "
             "formation_status, legal_status, hard_constraints_pass, in_pareto, has_predicted, "
@@ -724,8 +739,7 @@ def store(con, pilot: dict, out: dict) -> list[uuid.UUID]:
                             f"verification_status) VALUES (%s,%s,%s,%s,%s,'CONTRIBUTION_VALUE','SHAPLEY',%s,%s,"
                             f"'PREDICTED') {ins}",
                             (_uid("contrib", sid, c["participant"]), sid, _uid("entity", c["participant"]),
-                             allp[c["participant"]]["kind"], _d(c["value"]), c["double_count_key"],
-                             f"model:{MODEL_VERSION}:{h[:12]}"))
+                             allp[c["participant"]]["kind"], _d(c["value"]), c["double_count_key"], shap_ref))
     for g in out["gaps"]:
         con.execute(f"INSERT INTO formation_opportunities (id, structure_id, opportunity_type, description, "
                     f"expected_value, confidence, status, source_refs, valid_until) "

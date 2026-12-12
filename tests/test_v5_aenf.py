@@ -293,7 +293,7 @@ def test_db_store_rerun_no_duplicates(stored):
 def _structure(con, **kw):
     row = {"structure_type": "ENN", "variant": "A", "structure_name": "t", "formation_status": "PROPOSED",
            "legal_status": "PASS", "hard_constraints_pass": True, "in_pareto": True, "has_predicted": False,
-           "stability_score": 80, "nfs_band": "STABLE", "synthetic": True, "input_sha256": "0" * 64,
+           "stability_score": 80, "nfs_band": "STABLE", "synthetic": True, "estimated_network_value": 1, "input_sha256": "0" * 64,
            "model_version": "t"}
     row.update(kw)
     return con.execute(f"INSERT INTO economic_structures ({', '.join(row)}) VALUES ({', '.join(['%s'] * len(row))}) "
@@ -528,20 +528,29 @@ def test_k1_5_predicted_need_refused_for_non_scenario(pg_db, status):
     pg_db.rollback()
 
 
-def test_k1_6_different_input_and_seed_can_be_stored_in_same_db(pg_db):
+def test_k1_6_different_input_can_be_stored_in_same_db(pg_db):
     ids1 = aenf.store(pg_db, PILOT, OUT)
     p = copy.deepcopy(PILOT)
     p["participants"][0]["saving"] += 1
-    ids2 = aenf.store(pg_db, p, aenf.run(p))
-    out7 = aenf.run(PILOT, seed=7)
-    ids3 = aenf.store(pg_db, PILOT, out7)
-    assert not (set(ids1) & set(ids2)) and not (set(ids1) & set(ids3))
-    sid = aenf.structure_id(out7["input_sha256"], "A", 7, 200)
+    out2 = aenf.run(p)
+    ids2 = aenf.store(pg_db, p, out2)
+    assert not (set(ids1) & set(ids2))
+    sid = aenf.structure_id(out2["input_sha256"], "A")
     stored = {r["external"]: float(r["v"]) for r in pg_db.execute(
         """SELECT c.external_ref AS external, r.contribution_value AS v FROM contribution_records r
            JOIN structure_candidates c ON c.structure_id = r.structure_id AND c.entity_id = r.entity_id
            WHERE r.structure_id = %s""", (sid,))}
-    assert stored == pytest.approx({c["participant"]: c["value"] for c in out7["nvd"]["A"]["contributions"]})
+    assert stored == pytest.approx({c["participant"]: c["value"] for c in out2["nvd"]["A"]["contributions"]})
+
+
+def test_k2_6_seed_is_not_part_of_structure_id_and_second_seed_is_refused(pg_db):
+    """Kontrolor k2/6: stejný vstup s jiným semínkem nesmí vytvořit druhou kopii struktury a příspěvků."""
+    assert aenf.structure_id("h" * 64, "A", 1, 10) == aenf.structure_id("h" * 64, "A", 7, 200)
+    aenf.store(pg_db, PILOT, OUT)
+    with pytest.raises(ValueError):
+        aenf.store(pg_db, PILOT, aenf.run(PILOT, seed=7))
+    n = pg_db.execute("SELECT count(*) AS n FROM economic_structures").fetchone()["n"]
+    assert n == len(OUT["structures"])
 
 
 def test_k1_7_excluded_together_fails_legal_even_without_edge():
@@ -589,3 +598,73 @@ def test_k1_9_missing_risk_defaults_and_huge_values_rejected():
 
 def test_k1_9_variant_names_follow_zadani():
     assert aenf.VARIANTS["B"].startswith("Decentral") and aenf.VARIANTS["C"].startswith("Regional")
+
+
+# --- Kontrolor, 2. kolo --------------------------------------------------------------------------------------
+@pytest.mark.parametrize("cat", ["MOST_CREDIT", "CONTRACTUAL_REWARD"])
+def test_k2_1_credit_and_reward_do_not_exist_before_rhe14(pg_db, cat):
+    """Kredit ani odměna nevzniká v RHE 1.3 vůbec, s jakýmkoli odkazem (i bez NFP)."""
+    sid = _structure(pg_db)
+    e = _cand(pg_db, sid)
+    with pytest.raises(psycopg.Error):
+        pg_db.execute(CONTRIB, (sid, e, cat, "DIRECT", "k", "contract:123", "VERIFIED", "2027-01-01"))
+    pg_db.rollback()
+
+
+def test_k2_1_permit_refused_if_contribution_already_references_it(pg_db):
+    """Pořadí vkládání: příspěvek s odkazem na budoucí NFP, pak NFP → NFP odmítnuto."""
+    sid = _structure(pg_db)
+    e = _cand(pg_db, sid)
+    pg_db.execute(CONTRIB, (sid, e, "CONTRIBUTION_VALUE", "DIRECT", "k", "ref 0000ABCD", "VERIFIED", "2027-01-01"))
+    with pytest.raises(psycopg.Error, match="already references this permit"):
+        pg_db.execute("""INSERT INTO network_formation_permits (structure_id, permit_code, permit_type, mandate_scope,
+            exclusivity_status, contractual_status, valid_until, status) VALUES (%s, 'NFP-2027-0000ABCD-A', 'NFP-A',
+            's', 'NON_EXCLUSIVE', 'SEPARATE_CONTRACT_REQUIRED', '2027-12-31', 'RECORDED')""", (sid,))
+    pg_db.rollback()
+
+
+def test_k2_2_omega_rounded_to_zero_is_not_positive():
+    """Ω, které se zaokrouhlí na 0, nesmí projít podmínkou Omega>0 a nesmí být v Pareto."""
+    q = json.loads((ROOT / "tests" / "data" / "k5_omega_rounding_SYNTHETIC.json").read_text(encoding="utf-8"))
+    out = aenf.run(q)
+    c = _s(out, "C")
+    assert c["omega"] == 0 and not c["constraints"]["Omega>0"] and c["status"] == "REJECTED" and not c["in_pareto"]
+    assert all(s["omega"] > 0 for s in out["structures"] if s["in_pareto"] or s["status"] in ("PROPOSED", "READY"))
+
+
+@pytest.mark.parametrize("status", [None, 0])
+def test_k2_2_db_refuses_proposed_without_positive_omega(pg_db, status):
+    with pytest.raises(psycopg.Error):
+        _structure(pg_db, estimated_network_value=status)
+    pg_db.rollback()
+
+
+def test_k2_3_rejected_evidence_participant_never_in_structure():
+    q = copy.deepcopy(PILOT)
+    next(p for p in q["participants"] if p["id"] == "T01")["evidence_status"] = "REJECTED"
+    out = aenf.run(q)
+    assert not any("T01" in s["members"] for s in out["structures"])
+    ev = aenf.evaluate(q, "A", aenf.select_members(q, "A") + ["T01"])
+    assert ev["constraints"]["NoRejectedEvidence"] is False and aenf.status_of(ev) == "REJECTED"
+
+
+def test_k2_3_db_refuses_rejected_candidate_in_proposed(pg_db):
+    sid = _structure(pg_db)
+    with pytest.raises(psycopg.Error):
+        _cand(pg_db, sid, status="REJECTED")
+    pg_db.rollback()
+
+
+def test_k2_4_nvd_cross_check_detects_mismatch():
+    s = dict(_s(OUT, "A"))
+    s["omega"] = s["omega"] + 1
+    with pytest.raises(AssertionError):
+        aenf.nvd(PILOT, s)
+
+
+@pytest.mark.parametrize("field", ["forbidden_pairs", "excluded_together"])
+def test_k2_5_self_pair_refused(field):
+    q = copy.deepcopy(PILOT)
+    q[field] = [["M01", "M01"]]
+    with pytest.raises(ValueError, match="same participant"):
+        aenf.run(q)
