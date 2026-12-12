@@ -1,0 +1,912 @@
+{
+ "cases": [
+  {
+   "aag": {
+    "evidence": true,
+    "execution_risk": true,
+    "financing_ready": true,
+    "most_equilibrium": true,
+    "participants_verified": true,
+    "regulatory": true,
+    "technical_feasibility": true
+   },
+   "contracts": [
+    {
+     "effective_date": "2027-01-15",
+     "jurisdiction": "CZ",
+     "parties": [
+      "M01",
+      "T01",
+      "I01"
+     ],
+     "reference": "synthetic:contract-c1-coop",
+     "signed_by": "SYNTHETIC operator (no real message)",
+     "status": "SIGNED",
+     "subject": "energeticka modernizace",
+     "type": "COOPERATION"
+    },
+    {
+     "effective_date": "2027-01-20",
+     "jurisdiction": "CZ",
+     "parties": [
+      "F01",
+      "M01"
+     ],
+     "reference": "synthetic:contract-c1-fin",
+     "signed_by": "SYNTHETIC operator (no real message)",
+     "status": "SIGNED",
+     "subject": "financovani projektu",
+     "type": "FINANCING"
+    }
+   ],
+   "contributions": [
+    {
+     "E": 85,
+     "EV": 60000,
+     "MC": 70000,
+     "R": 70,
+     "participant": "M01",
+     "type": "SUPPLY",
+     "verification_status": "VERIFIED"
+    },
+    {
+     "E": 80,
+     "EV": 50000,
+     "MC": 60000,
+     "R": 60,
+     "participant": "T01",
+     "type": "TECHNOLOGY",
+     "verification_status": "VERIFIED"
+    },
+    {
+     "E": 75,
+     "EV": 30000,
+     "MC": 40000,
+     "R": 55,
+     "participant": "I01",
+     "type": "INTEGRATION",
+     "verification_status": "VERIFIED"
+    },
+    {
+     "E": 80,
+     "EV": 20000,
+     "MC": 30000,
+     "R": 65,
+     "participant": "F01",
+     "type": "FINANCING",
+     "verification_status": "VERIFIED"
+    }
+   ],
+   "currency": "EUR",
+   "engagement": [
+    {
+     "communication_reference": "synthetic:msg-m01",
+     "participant": "M01",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-m01",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-m02",
+     "participant": "M02",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-m02",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-m03",
+     "participant": "M03",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-m03",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-m04",
+     "participant": "M04",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-m04",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-m05",
+     "participant": "M05",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-m05",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-t01",
+     "participant": "T01",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-t01",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-i01",
+     "participant": "I01",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-i01",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-f01",
+     "participant": "F01",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-f01",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-v01",
+     "participant": "V01",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-v01",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    }
+   ],
+   "esn": {
+    "A": {
+     "benefit": 62,
+     "dependency": 70,
+     "flexibility": 75,
+     "price": 70,
+     "responsibility": 55,
+     "risk": 60,
+     "time": 60
+    },
+    "B": {
+     "benefit": 78,
+     "dependency": 55,
+     "flexibility": 60,
+     "price": 65,
+     "responsibility": 80,
+     "risk": 72,
+     "time": 75
+    },
+    "C": {
+     "benefit": 70,
+     "dependency": 80,
+     "flexibility": 85,
+     "price": 60,
+     "responsibility": 65,
+     "risk": 65,
+     "time": 55
+    }
+   },
+   "evidence": {
+    "CV": 85,
+    "DQ": 82,
+    "DV": 80,
+    "EV": 78,
+    "LV": 90
+   },
+   "expected_value": 260000,
+   "frictions": [
+    {
+     "cost": 20000,
+     "removal_cost": 8000,
+     "status": "REMOVED",
+     "type": "CERTIFICATION"
+    }
+   ],
+   "key": "CASE-1",
+   "most": {
+    "Capital": 72,
+    "Economic": 82,
+    "Incentive": 76,
+    "Information": 80,
+    "Network": 78,
+    "Operational": 75,
+    "Regulatory": 90
+   },
+   "name": "Energeticke uspory, Moravskoslezsky kraj (SYNTHETIC)",
+   "outcome": {
+    "activation_cost": 30000,
+    "counterfactual": 120000,
+    "incremental_cost": 80000,
+    "realized": 400000,
+    "type": "ENERGY_SAVINGS",
+    "unit": "EUR/rok",
+    "valuation": "IPMVP option C, normalizace na produkci a denostupne (SYNTHETIC)",
+    "verification_reference": "synthetic:verification-c1",
+    "verification_status": "VERIFIED",
+    "verified_by": "V01 (SYNTHETIC)"
+   },
+   "participants": [
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-m01",
+     "essential": true,
+     "id": "M01",
+     "role": "manufacturer"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-m02",
+     "essential": false,
+     "id": "M02",
+     "role": "manufacturer"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-m03",
+     "essential": false,
+     "id": "M03",
+     "role": "manufacturer"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-m04",
+     "essential": false,
+     "id": "M04",
+     "role": "manufacturer"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-m05",
+     "essential": false,
+     "id": "M05",
+     "role": "manufacturer"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-t01",
+     "essential": true,
+     "id": "T01",
+     "role": "tech_supplier"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-i01",
+     "essential": true,
+     "id": "I01",
+     "role": "integrator"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-f01",
+     "essential": true,
+     "id": "F01",
+     "role": "finance"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent-v01",
+     "essential": false,
+     "id": "V01",
+     "role": "verifier"
+    }
+   ],
+   "settle": true
+  },
+  {
+   "aag": {
+    "evidence": true,
+    "execution_risk": true,
+    "financing_ready": true,
+    "most_equilibrium": true,
+    "participants_verified": true,
+    "regulatory": true,
+    "technical_feasibility": true
+   },
+   "contracts": [
+    {
+     "effective_date": "2027-02-01",
+     "jurisdiction": "CZ",
+     "parties": [
+      "M06",
+      "I02"
+     ],
+     "reference": "synthetic:contract-c2-coop",
+     "signed_by": "SYNTHETIC operator (no real message)",
+     "status": "SIGNED",
+     "subject": "sdilena technologie",
+     "type": "COOPERATION"
+    }
+   ],
+   "contributions": [],
+   "currency": "EUR",
+   "engagement": [
+    {
+     "communication_reference": "synthetic:msg-m06",
+     "participant": "M06",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-m06",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-m07",
+     "participant": "M07",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-m07",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-m08",
+     "participant": "M08",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-m08",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-t02",
+     "participant": "T02",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-t02",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-i02",
+     "participant": "I02",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-i02",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    },
+    {
+     "communication_reference": "synthetic:msg-f01",
+     "participant": "F01",
+     "response": "INTERESTED",
+     "response_reference": "synthetic:reply-f01",
+     "sent_by_human": "SYNTHETIC operator (no real message)"
+    }
+   ],
+   "esn": {
+    "A": {
+     "benefit": 60,
+     "dependency": 72,
+     "flexibility": 70,
+     "price": 72,
+     "responsibility": 50,
+     "risk": 58,
+     "time": 65
+    },
+    "B": {
+     "benefit": 74,
+     "dependency": 50,
+     "flexibility": 55,
+     "price": 60,
+     "responsibility": 78,
+     "risk": 70,
+     "time": 70
+    },
+    "C": {
+     "benefit": 66,
+     "dependency": 78,
+     "flexibility": 82,
+     "price": 58,
+     "responsibility": 62,
+     "risk": 62,
+     "time": 50
+    }
+   },
+   "evidence": {
+    "CV": 72,
+    "DQ": 75,
+    "DV": 68,
+    "EV": 70,
+    "LV": 85
+   },
+   "expected_value": 150000,
+   "frictions": [
+    {
+     "cost": 15000,
+     "removal_cost": 25000,
+     "status": "IDENTIFIED",
+     "type": "TRUST"
+    }
+   ],
+   "key": "CASE-2",
+   "most": {
+    "Capital": 68,
+    "Economic": 74,
+    "Incentive": 60,
+    "Information": 72,
+    "Network": 66,
+    "Operational": 70,
+    "Regulatory": 85
+   },
+   "name": "Sdilena technologie, Jihomoravsky kraj (SYNTHETIC)",
+   "outcome": null,
+   "participants": [
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent2-m06",
+     "essential": true,
+     "id": "M06",
+     "role": "manufacturer"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent2-m07",
+     "essential": false,
+     "id": "M07",
+     "role": "manufacturer"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent2-m08",
+     "essential": false,
+     "id": "M08",
+     "role": "manufacturer"
+    },
+    {
+     "confirmed": false,
+     "consent_reference": null,
+     "essential": true,
+     "id": "T02",
+     "role": "tech_supplier"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent2-i02",
+     "essential": true,
+     "id": "I02",
+     "role": "integrator"
+    },
+    {
+     "confirmed": true,
+     "consent_reference": "synthetic:consent2-f01",
+     "essential": false,
+     "id": "F01",
+     "role": "finance"
+    }
+   ],
+   "settle": false
+  }
+ ],
+ "methodology_version": "enap-1.4.0",
+ "name": "ENAP pilot 30 (SYNTHETIC)",
+ "participants": [
+  {
+   "id": "M01",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 01",
+   "pri_inputs": {
+    "available_capacity": 89,
+    "economic_compatibility": 61,
+    "financial_readiness": 93,
+    "geographic_compatibility": 94,
+    "information_credibility": 83,
+    "regulatory_eligibility": 100,
+    "technical_readiness": 91
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "M02",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 02",
+   "pri_inputs": {
+    "available_capacity": 67,
+    "economic_compatibility": 70,
+    "financial_readiness": 61,
+    "geographic_compatibility": 97,
+    "information_credibility": 54,
+    "regulatory_eligibility": 91,
+    "technical_readiness": 68
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "M03",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 03",
+   "pri_inputs": {
+    "available_capacity": 69,
+    "economic_compatibility": 83,
+    "financial_readiness": 88,
+    "geographic_compatibility": 79,
+    "information_credibility": 75,
+    "regulatory_eligibility": 94,
+    "technical_readiness": 75
+   },
+   "region": "Ustecky"
+  },
+  {
+   "id": "M04",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 04",
+   "pri_inputs": {
+    "available_capacity": 66,
+    "economic_compatibility": 62,
+    "financial_readiness": 65,
+    "geographic_compatibility": 64,
+    "information_credibility": 66,
+    "regulatory_eligibility": 81,
+    "technical_readiness": 72
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "M05",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 05",
+   "pri_inputs": {
+    "available_capacity": 90,
+    "economic_compatibility": 95,
+    "financial_readiness": 54,
+    "geographic_compatibility": 83,
+    "information_credibility": 85,
+    "regulatory_eligibility": 91,
+    "technical_readiness": 60
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "M06",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 06",
+   "pri_inputs": {
+    "available_capacity": 60,
+    "economic_compatibility": 72,
+    "financial_readiness": 86,
+    "geographic_compatibility": 50,
+    "information_credibility": 57,
+    "regulatory_eligibility": 89,
+    "technical_readiness": 54
+   },
+   "region": "Ustecky"
+  },
+  {
+   "id": "M07",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 07",
+   "pri_inputs": {
+    "available_capacity": 51,
+    "economic_compatibility": 76,
+    "financial_readiness": 62,
+    "geographic_compatibility": 55,
+    "information_credibility": null,
+    "regulatory_eligibility": 97,
+    "technical_readiness": 63
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "M08",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 08",
+   "pri_inputs": {
+    "available_capacity": 75,
+    "economic_compatibility": 79,
+    "financial_readiness": 73,
+    "geographic_compatibility": 87,
+    "information_credibility": 56,
+    "regulatory_eligibility": 97,
+    "technical_readiness": 88
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "M09",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 09",
+   "pri_inputs": {
+    "available_capacity": 87,
+    "economic_compatibility": 62,
+    "financial_readiness": 85,
+    "geographic_compatibility": 87,
+    "information_credibility": 73,
+    "regulatory_eligibility": 75,
+    "technical_readiness": 90
+   },
+   "region": "Ustecky"
+  },
+  {
+   "id": "M10",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 10",
+   "pri_inputs": {
+    "available_capacity": 81,
+    "economic_compatibility": 61,
+    "financial_readiness": 88,
+    "geographic_compatibility": 82,
+    "information_credibility": 67,
+    "regulatory_eligibility": 84,
+    "technical_readiness": 62
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "M11",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 11",
+   "pri_inputs": {
+    "available_capacity": 63,
+    "economic_compatibility": 94,
+    "financial_readiness": 63,
+    "geographic_compatibility": 81,
+    "information_credibility": 66,
+    "regulatory_eligibility": 73,
+    "technical_readiness": 82
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "M12",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 12",
+   "pri_inputs": {
+    "available_capacity": 55,
+    "economic_compatibility": 62,
+    "financial_readiness": 62,
+    "geographic_compatibility": 67,
+    "information_credibility": 51,
+    "regulatory_eligibility": 75,
+    "technical_readiness": 57
+   },
+   "region": "Ustecky"
+  },
+  {
+   "id": "M13",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 13",
+   "pri_inputs": {
+    "available_capacity": 57,
+    "economic_compatibility": 81,
+    "financial_readiness": 78,
+    "geographic_compatibility": 93,
+    "information_credibility": 55,
+    "regulatory_eligibility": 83,
+    "technical_readiness": 87
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "M14",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 14",
+   "pri_inputs": {
+    "available_capacity": 93,
+    "economic_compatibility": 85,
+    "financial_readiness": 79,
+    "geographic_compatibility": 60,
+    "information_credibility": null,
+    "regulatory_eligibility": 84,
+    "technical_readiness": 74
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "M15",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 15",
+   "pri_inputs": {
+    "available_capacity": 81,
+    "economic_compatibility": 74,
+    "financial_readiness": 72,
+    "geographic_compatibility": 79,
+    "information_credibility": 88,
+    "regulatory_eligibility": 96,
+    "technical_readiness": 76
+   },
+   "region": "Ustecky"
+  },
+  {
+   "id": "M16",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 16",
+   "pri_inputs": {
+    "available_capacity": 66,
+    "economic_compatibility": 61,
+    "financial_readiness": 70,
+    "geographic_compatibility": 80,
+    "information_credibility": 78,
+    "regulatory_eligibility": 97,
+    "technical_readiness": 65
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "M17",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 17",
+   "pri_inputs": {
+    "available_capacity": 81,
+    "economic_compatibility": 94,
+    "financial_readiness": 81,
+    "geographic_compatibility": 54,
+    "information_credibility": 81,
+    "regulatory_eligibility": 92,
+    "technical_readiness": 59
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "M18",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 18",
+   "pri_inputs": {
+    "available_capacity": 86,
+    "economic_compatibility": 72,
+    "financial_readiness": 46,
+    "geographic_compatibility": 78,
+    "information_credibility": 75,
+    "regulatory_eligibility": 100,
+    "technical_readiness": 95
+   },
+   "region": "Ustecky"
+  },
+  {
+   "id": "M19",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 19",
+   "pri_inputs": {
+    "available_capacity": 51,
+    "economic_compatibility": 82,
+    "financial_readiness": 90,
+    "geographic_compatibility": 72,
+    "information_credibility": 73,
+    "regulatory_eligibility": 100,
+    "technical_readiness": 86
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "M20",
+   "kind": "manufacturer",
+   "name": "SYNTHETIC manufacturer 20",
+   "pri_inputs": {
+    "available_capacity": 66,
+    "economic_compatibility": 85,
+    "financial_readiness": 64,
+    "geographic_compatibility": 72,
+    "information_credibility": 62,
+    "regulatory_eligibility": 71,
+    "technical_readiness": 83
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "T01",
+   "kind": "tech_supplier",
+   "name": "SYNTHETIC tech_supplier 01",
+   "pri_inputs": {
+    "available_capacity": 85,
+    "economic_compatibility": 95,
+    "financial_readiness": 61,
+    "geographic_compatibility": 80,
+    "information_credibility": 74,
+    "regulatory_eligibility": 73,
+    "technical_readiness": 56
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "T02",
+   "kind": "tech_supplier",
+   "name": "SYNTHETIC tech_supplier 02",
+   "pri_inputs": {
+    "available_capacity": 62,
+    "economic_compatibility": 57,
+    "financial_readiness": 46,
+    "geographic_compatibility": 69,
+    "information_credibility": 87,
+    "regulatory_eligibility": 86,
+    "technical_readiness": 50
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "T03",
+   "kind": "tech_supplier",
+   "name": "SYNTHETIC tech_supplier 03",
+   "pri_inputs": {
+    "available_capacity": 83,
+    "economic_compatibility": 73,
+    "financial_readiness": 61,
+    "geographic_compatibility": 72,
+    "information_credibility": 52,
+    "regulatory_eligibility": 100,
+    "technical_readiness": 57
+   },
+   "region": "Ustecky"
+  },
+  {
+   "id": "T04",
+   "kind": "tech_supplier",
+   "name": "SYNTHETIC tech_supplier 04",
+   "pri_inputs": {
+    "available_capacity": 62,
+    "economic_compatibility": 64,
+    "financial_readiness": 59,
+    "geographic_compatibility": 50,
+    "information_credibility": 82,
+    "regulatory_eligibility": 78,
+    "technical_readiness": 66
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "S01",
+   "kind": "energy_specialist",
+   "name": "SYNTHETIC energy_specialist 01",
+   "pri_inputs": {
+    "available_capacity": 65,
+    "economic_compatibility": 66,
+    "financial_readiness": 83,
+    "geographic_compatibility": 63,
+    "information_credibility": 71,
+    "regulatory_eligibility": 79,
+    "technical_readiness": 93
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "S02",
+   "kind": "energy_specialist",
+   "name": "SYNTHETIC energy_specialist 02",
+   "pri_inputs": {
+    "available_capacity": 52,
+    "economic_compatibility": 78,
+    "financial_readiness": 83,
+    "geographic_compatibility": 85,
+    "information_credibility": 82,
+    "regulatory_eligibility": 90,
+    "technical_readiness": 60
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "I01",
+   "kind": "integrator",
+   "name": "SYNTHETIC integrator 01",
+   "pri_inputs": {
+    "available_capacity": 73,
+    "economic_compatibility": 67,
+    "financial_readiness": 69,
+    "geographic_compatibility": 81,
+    "information_credibility": 74,
+    "regulatory_eligibility": 87,
+    "technical_readiness": 65
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "I02",
+   "kind": "integrator",
+   "name": "SYNTHETIC integrator 02",
+   "pri_inputs": {
+    "available_capacity": 70,
+    "economic_compatibility": 90,
+    "financial_readiness": 84,
+    "geographic_compatibility": 81,
+    "information_credibility": 65,
+    "regulatory_eligibility": 90,
+    "technical_readiness": 52
+   },
+   "region": "Jihomoravsky"
+  },
+  {
+   "id": "F01",
+   "kind": "finance",
+   "name": "SYNTHETIC finance 01",
+   "pri_inputs": {
+    "available_capacity": 80,
+    "economic_compatibility": 82,
+    "financial_readiness": 66,
+    "geographic_compatibility": 99,
+    "information_credibility": 66,
+    "regulatory_eligibility": 95,
+    "technical_readiness": 55
+   },
+   "region": "Moravskoslezsky"
+  },
+  {
+   "id": "V01",
+   "kind": "verifier",
+   "name": "SYNTHETIC verifier 01",
+   "pri_inputs": {
+    "available_capacity": 58,
+    "economic_compatibility": 61,
+    "financial_readiness": 48,
+    "geographic_compatibility": 62,
+    "information_credibility": 59,
+    "regulatory_eligibility": 76,
+    "technical_readiness": 94
+   },
+   "region": "Moravskoslezsky"
+  }
+ ],
+ "synthetic": true,
+ "year": 2027
+}
