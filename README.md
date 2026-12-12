@@ -81,3 +81,23 @@ python -m clale_core.aenf --pilot data/SYNTHETIC/pilot_50.json [--store]
 - MOST 2.0: regulatorní brána mimo průměr, NFS = průměr EE, OE, NE, CE, IE, SE; pásma 90/75/60/40.
 - Potvrzené mezery (DETECTED) se počítají bez PREDICTED a REJECTED údajů; predikovaná poptávka jde jen do
   scénářové mezery (PREDICTED). Predikovaný účastník vede jen ke scénáři (nikdy READY). Nikdo se neoslovuje: účastníci zůstávají CANDIDATE.
+
+## T-001 v6: RHE 1.4 ENAP (offline, nic neodesílá)
+
+```bash
+python -m clale_core.enap_synthetic data/SYNTHETIC/pilot_30.json   # 30 smyšlených podniků, 2 případy
+python -m clale_core.enap --pilot data/SYNTHETIC/pilot_30.json [--store]
+```
+
+- Stavový automat 17 + 5 stavů (`migrations/004_enap.sql`, tabulka `enap_transitions`); každý přechod
+  kontroluje databáze a zapisuje do neměnné `activation_case_history` s autorem změny (`clale.actor`).
+- OVI (DQ, EV, CV, DV, LV), PRI (chybějící údaj = neutrální 50), ESN varianty A/B/C (jen návrh),
+  AAG 9 kontrol → PASS / CONDITIONAL_PASS / BLOCKED, EAV a EAV_activation (ETF, FRICTION_ID), CV, DCI, EAI, KPI.
+- EAE připraví jen koncept zprávy se 7 náležitostmi. Odeslání zapisuje člověk (`SENT_BY_HUMAN` s odkazem);
+  bez něj případ nejde do CONTACTED. V pilotu jsou to smyšlené záznamy `synthetic:…`.
+- ACTIVE jen s posledním AAG = PASS a souhlasem všech nezbytných účastníků (inv. 16).
+- EAC-P/V/S jen z ověřeného výsledku a ověřeného příspěvku, P → V → S, součet ≤ EAV (inv. 17, 18);
+  export přes pohled `eac_report`, kde EAC-P nikdy nenese ověřenou hodnotu (inv. 19).
+- Odkazy na důkazy jen v povoleném formátu `doc|contract|meter|invoice|audit|registry|synthetic:<id>`.
+- Příspěvky k výsledku jsou v tabulce `outcome_contributions` (RHE 1.4); `contribution_records` z RHE 1.3
+  zůstává pro analytické příspěvky ke struktuře.
