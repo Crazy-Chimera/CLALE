@@ -24,14 +24,14 @@ MODEL_VERSION = "aenf-1.3.0"
 KINDS = ("manufacturer", "tech_supplier", "energy_specialist", "integrator", "finance", "verifier")
 EVIDENCE = ("VERIFIED", "PARTIALLY_VERIFIED", "PREDICTED", "UNVERIFIED", "REJECTED")
 VARIANTS = {
-    "A": "Centralni integrator", "B": "Regionalni klastry", "C": "Decentralizovana sit",
+    "A": "Centralni integrator", "B": "Decentralizovana sit", "C": "Regionalni klastry",
     "D": "Sdilena infrastruktura", "E": "Financne koordinovany ekosystem",
 }
 # parametry topologií [GUESS]: podíl úspory z agregace investic, náklad na vztah, provoz na člena, měsíce
 TOPOLOGY = {
     "A": {"synergy": 0.08, "edge_cost": 2000.0, "member_cost": 1500.0, "months": 6.0},
-    "B": {"synergy": 0.06, "edge_cost": 2500.0, "member_cost": 1800.0, "months": 8.0},
-    "C": {"synergy": 0.02, "edge_cost": 3000.0, "member_cost": 1000.0, "months": 12.0},
+    "B": {"synergy": 0.02, "edge_cost": 3000.0, "member_cost": 1000.0, "months": 12.0},
+    "C": {"synergy": 0.06, "edge_cost": 2500.0, "member_cost": 1800.0, "months": 8.0},
     "D": {"synergy": 0.07, "edge_cost": 2500.0, "member_cost": 2000.0, "months": 9.0},
     "E": {"synergy": 0.05, "edge_cost": 2200.0, "member_cost": 1700.0, "months": 7.0},
 }
@@ -83,9 +83,10 @@ def validate(pilot: dict) -> None:
             for k, q in p.get(d, {}).items():
                 _num(q, f"{d}.{k} {p['id']}")
     known = set(ids)
-    for a, b in pilot.get("forbidden_pairs", []):
-        if a not in known or b not in known:
-            raise ValueError(f"forbidden pair with unknown participant {a}-{b}")
+    for field in ("forbidden_pairs", "excluded_together"):
+        for a, b in pilot.get(field, []):
+            if a not in known or b not in known:
+                raise ValueError(f"{field}: unknown participant {a}-{b}")
 
 
 # --- ECONOMIC_GAP_OBJECT a ECoI ------------------------------------------------------------------------------
@@ -190,7 +191,7 @@ def _hub_and_edges(variant: str, members: list[dict]):
         for m in man:
             for h in hubs:
                 load[h["id"]] += 1
-    elif variant == "B":                      # regionální integrátor pro každý region
+    elif variant == "C":                      # regionální klastr: integrátor pro každý region
         for m in man:
             h = next((i for i in k["integrator"] if i["region"] == m["region"]), None)
             if h:
@@ -203,7 +204,7 @@ def _hub_and_edges(variant: str, members: list[dict]):
         for p in k["finance"] + k["verifier"]:
             for h in k["integrator"]:
                 add(h["id"], p["id"])
-    elif variant == "C":                      # každý podnik samostatné smlouvy (bez integrátora)
+    elif variant == "B":                      # decentralizovaná síť: každý podnik samostatné smlouvy
         tech = k["tech_supplier"]
         for i, m in enumerate(man):
             local = [t for t in tech if t["region"] == m["region"]] or tech
@@ -244,6 +245,16 @@ def _hub_and_edges(variant: str, members: list[dict]):
     return sorted(edges), dict(load)
 
 
+def _legal(pilot, members, edges) -> bool:
+    """Legal(S): všichni účastníci přípustní, žádný navržený vztah ze `forbidden_pairs` (zákaz vztahu L_ij = 0
+    jako v RHE 1.2) a žádná dvojice z `excluded_together` (nesmí být ve stejné struktuře vůbec)."""
+    ids = {p["id"] for p in members}
+    forbidden = {tuple(sorted(x)) for x in pilot.get("forbidden_pairs", [])}
+    together = {tuple(sorted(x)) for x in pilot.get("excluded_together", [])}
+    return (all(p["legal_ok"] for p in members) and not any(e in forbidden for e in edges)
+            and not any(a in ids and b in ids for a, b in together))
+
+
 def _hhi(load: dict) -> float:
     tot = sum(load.values())
     if tot <= 0:
@@ -252,8 +263,8 @@ def _hhi(load: dict) -> float:
 
 
 ROLE_NEEDS = {"A": ("tech_supplier", "integrator", "energy_specialist", "verifier", "finance"),
-              "B": ("tech_supplier", "integrator", "energy_specialist", "verifier", "finance"),
-              "C": ("tech_supplier", "energy_specialist", "verifier", "finance"),
+              "B": ("tech_supplier", "energy_specialist", "verifier", "finance"),
+              "C": ("tech_supplier", "integrator", "energy_specialist", "verifier", "finance"),
               "D": ("tech_supplier", "integrator", "energy_specialist", "verifier", "finance"),
               "E": ("tech_supplier", "integrator", "energy_specialist", "verifier", "finance")}
 
@@ -277,8 +288,7 @@ def evaluate(pilot: dict, variant: str, member_ids) -> dict:
     man = k["manufacturer"]
     top = TOPOLOGY[variant]
     edges, load = _hub_and_edges(variant, members)
-    forbidden = {tuple(sorted(x)) for x in pilot.get("forbidden_pairs", [])}
-    legal = all(p["legal_ok"] for p in members) and not any(e in forbidden for e in edges)
+    legal = _legal(pilot, members, edges)
     demand = float(len(man))
     capacity, caps = _capacity(variant, k)
     investment = sum(m.get("investment", 0.0) for m in man)
@@ -293,9 +303,11 @@ def evaluate(pilot: dict, variant: str, member_ids) -> dict:
     v_resilience = RESILIENCE_SHARE * v_direct * (1.0 - hhi / 100.0)
     c_formation = top["edge_cost"] * len(edges)
     c_operation = top["member_cost"] * len(members)
-    hubs_risk = sum(allp[h]["risk"] * w for h, w in load.items()) / sum(load.values()) if load else 100.0
+    hubs_risk = sum(allp[h].get("risk", 0.0) * w for h, w in load.items()) / sum(load.values()) if load else 100.0
     c_risk = RISK_SHARE * v_direct * hubs_risk / 100.0
     omega = v_direct + v_synergy + v_capacity + v_resilience - c_formation - c_operation - c_risk
+    if not math.isfinite(omega):
+        raise ValueError(f"Omega is not finite for variant {variant} (input values too large)")
     eq = sum(p.get("evidence_quality", 0.0) for p in members) / len(members) if members else 0.0
     regional = (100.0 * sum(1 for m in man if any(allp[h]["region"] == m["region"] for h in load
                                                    if (min(h, m["id"]), max(h, m["id"])) in set(edges)))
@@ -321,6 +333,7 @@ def evaluate(pilot: dict, variant: str, member_ids) -> dict:
     essential_ok = all(pr["benefit"] >= pr["cost"] for pr in res["epe"]["profiles"] if pr["essential"])
     res["constraints"] = {
         "Legal": legal,
+        "Omega>0": omega > 0,                     # Economic Equilibrium: struktura musí vytvářet hodnotu
         "Capacity>=Demand": demand > 0 and capacity >= demand,
         "Financial": investment > 0 and capital >= investment,
         "ParticipantViability>=min": viability >= VIABILITY_MIN,
@@ -373,8 +386,8 @@ def epe(pilot, variant, members, res, used, load) -> dict:
             brings = {"integrator": "koordinace a integrace", "energy_specialist": "energeticke audity",
                       "verifier": "overeni uspor"}[kind]
             gets = "zakazky"
-            if kind == "integrator" and variant in ("A", "B"):
-                handled = load.get(p["id"], 0.0)            # A a B: integrátor řídí své projekty
+            if kind == "integrator" and variant in ("A", "C"):
+                handled = load.get(p["id"], 0.0)            # A a C: integrátor řídí své projekty
             else:
                 handled = projects / max(1, len(k[kind]))   # jinak se projekty dělí rovným dílem
             benefit = p.get("fee", 0.0) * handled
@@ -385,7 +398,7 @@ def epe(pilot, variant, members, res, used, load) -> dict:
         rest = [i for i in ids if i != p["id"]]
         essential = not _roles_ok(variant, rest, pilot)
         profiles.append({"participant": p["id"], "kind": kind, "brings": brings, "gets": gets,
-                         "benefit": round(benefit, 6), "cost": round(cost, 6), "risk": p.get("risk", 0.0),
+                         "benefit": benefit, "cost": cost, "risk": p.get("risk", 0.0),
                          "outside_option": outside, "participation_score": round(min(100.0, score), 6),
                          "essential": essential,
                          "conditions": "benefit >= cost + outside_option" if outside else "benefit >= cost",
@@ -446,7 +459,7 @@ def select_members(pilot: dict, variant: str, include_predicted: bool = False) -
     capacity, _ = _capacity(variant, sk)
     capital = sum(f.get("capital", 0.0) for f in sk["finance"])
     regions_ok = None
-    if variant == "B":
+    if variant == "C":
         regions_ok = {i["region"] for i in sk["integrator"]}
     chosen, inv = [], 0.0
     for m in sorted(k["manufacturer"], key=lambda m: (-(m.get("saving", 0.0) / max(m.get("investment", 1.0), 1.0)),
@@ -538,8 +551,7 @@ def coalition_value(pilot: dict, variant: str):
         c = sorted(c)
         if not c or not _roles_ok(variant, c, pilot):
             return 0.0
-        r = evaluate_light(pilot, variant, c)
-        return max(0.0, r)
+        return evaluate_light(pilot, variant, c)      # i záporná hodnota: součet Shapley = Ω(S)
     return v
 
 
@@ -550,8 +562,7 @@ def evaluate_light(pilot, variant, member_ids) -> float:
     man = k["manufacturer"]
     top = TOPOLOGY[variant]
     edges, load = _hub_and_edges(variant, members)
-    forbidden = {tuple(sorted(x)) for x in pilot.get("forbidden_pairs", [])}
-    if not all(p["legal_ok"] for p in members) or any(e in forbidden for e in edges):
+    if not _legal(pilot, members, edges):
         return 0.0
     demand = float(len(man))
     investment = sum(m.get("investment", 0.0) for m in man)
@@ -560,7 +571,7 @@ def evaluate_light(pilot, variant, member_ids) -> float:
     v_capacity = sum(t.get("margin", 0.0) * demand * t.get("capacity", 0.0) / tech_cap
                      for t in k["tech_supplier"]) if tech_cap else 0.0
     hhi = _hhi(load)
-    hubs_risk = sum(allp[h]["risk"] * w for h, w in load.items()) / sum(load.values()) if load else 100.0
+    hubs_risk = sum(allp[h].get("risk", 0.0) * w for h, w in load.items()) / sum(load.values()) if load else 100.0
     return (v_direct + top["synergy"] * investment / INVEST_YEARS + v_capacity
             + RESILIENCE_SHARE * v_direct * (1.0 - hhi / 100.0) - top["edge_cost"] * len(edges)
             - top["member_cost"] * len(members) - RISK_SHARE * v_direct * hubs_risk / 100.0)
@@ -573,14 +584,11 @@ def nvd(pilot: dict, s: dict, seed: int = 0, samples: int = 200) -> dict:
     """
     v = coalition_value(pilot, s["variant"])
     sh = shapley(s["members"], v, seed=seed, samples=samples)
-    contributions = []
-    seen = set()
-    for p, x in sorted(sh["values"].items()):
-        key = f"{s['structure_key']}|{p}|CONTRIBUTION_VALUE|SHAPLEY"
-        if key in seen:
-            raise AssertionError(f"double counted contribution {key}")
-        seen.add(key)
-        contributions.append({"participant": p, "value": round(x, 6), "double_count_key": key})
+    if sorted(sh["values"]) != sorted(s["members"]):
+        raise AssertionError("contributions must cover each member exactly once")
+    contributions = [{"participant": p, "value": x,
+                      "double_count_key": f"{s['structure_key']}|{p}|CONTRIBUTION_VALUE|SHAPLEY"}
+                     for p, x in sorted(sh["values"].items())]
     return {
         "categories": {
             "ECONOMIC_VALUE": {"value": s["omega_parts"]["V_direct"], "status": "ESTIMATED_NOT_VERIFIED"},
@@ -598,9 +606,11 @@ def nvd(pilot: dict, s: dict, seed: int = 0, samples: int = 200) -> dict:
 NFP_TYPES = {"A": "Discovery Permit", "B": "Formation Permit", "C": "Activation Permit", "D": "Verification Permit"}
 
 
-def nfp(structure_key: str, seq: int, year: int, valid_until: str) -> list[dict]:
-    """Záznamy NFP A–D: jen evidence mandátu. Bez práv, bez hodnoty, bez výhradnosti, odměna jen smlouvou."""
-    return [{"permit_code": f"NFP-{year:04d}-{seq:04d}-{t}", "permit_type": f"NFP-{t}", "name": NFP_TYPES[t],
+def nfp(structure_key: str, tag: str, year: int, valid_until: str) -> list[dict]:
+    """Záznamy NFP A–D: jen evidence mandátu. Bez práv, bez hodnoty, bez výhradnosti, odměna jen smlouvou.
+
+    Kód NFP-<rok>-<8 hex z ID struktury>-<typ> je jednoznačný napříč běhy (jiný vstup = jiný kód)."""
+    return [{"permit_code": f"NFP-{year:04d}-{tag}-{t}", "permit_type": f"NFP-{t}", "name": NFP_TYPES[t],
              "structure": structure_key, "mandate_holder": None,
              "mandate_scope": f"{NFP_TYPES[t]} for {structure_key}", "exclusivity_status": "NON_EXCLUSIVE",
              "contractual_status": "SEPARATE_CONTRACT_REQUIRED", "valid_until": valid_until, "status": "RECORDED",
@@ -609,6 +619,18 @@ def nfp(structure_key: str, seq: int, year: int, valid_until: str) -> list[dict]
 
 
 # --- běh ---------------------------------------------------------------------------------------------------
+NS = uuid.UUID("6f1c2d1e-8a7b-4c55-9d3e-c1a1e0000013")
+
+
+def _uid(*parts) -> uuid.UUID:
+    return uuid.uuid5(NS, json.dumps([str(x) for x in parts], ensure_ascii=False))
+
+
+def structure_id(h: str, key: str, seed: int, samples: int) -> uuid.UUID:
+    """ID struktury zahrnuje vstup i semínko a počet vzorků Shapley (jiný běh = jiný záznam, nic se nezahodí)."""
+    return _uid("structure", h, key, seed, samples)
+
+
 def input_hash(pilot: dict) -> str:
     return hashlib.sha256(json.dumps(pilot, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
@@ -633,22 +655,17 @@ def run(pilot: dict, seed: int = 0, samples: int = 200) -> dict:
         s["in_pareto"] = s["structure_key"] in front
     year = int(pilot["valid_until"][:4])
     permits, dist = [], {}
-    for n, key in enumerate(front, start=1):
+    h = input_hash(pilot)
+    for key in front:
         s = next(x for x in structures if x["structure_key"] == key)
-        permits += nfp(key, n, year, pilot["valid_until"])
+        permits += nfp(key, structure_id(h, key, seed, samples).hex[:8].upper(), year, pilot["valid_until"])
         dist[key] = nvd(pilot, s, seed=seed, samples=samples)
     return {"pilot": pilot.get("name"), "synthetic": bool(pilot.get("synthetic")), "model_version": MODEL_VERSION,
-            "input_sha256": input_hash(pilot), "gaps": gaps(pilot), "top_ecoi_pairs": top_pairs(pilot),
+            "input_sha256": h, "seed": seed, "samples": samples, "gaps": gaps(pilot), "top_ecoi_pairs": top_pairs(pilot),
             "structures": structures, "pareto": front, "nvd": dist, "permits": permits}
 
 
 # --- PostgreSQL --------------------------------------------------------------------------------------------
-NS = uuid.UUID("6f1c2d1e-8a7b-4c55-9d3e-c1a1e0000013")
-
-
-def _uid(*parts) -> uuid.UUID:
-    return uuid.uuid5(NS, json.dumps([str(x) for x in parts], ensure_ascii=False))
-
 
 def _d(x):
     return None if x is None else Decimal(repr(float(x)))
@@ -662,7 +679,7 @@ def store(con, pilot: dict, out: dict) -> list[uuid.UUID]:
     ins = "ON CONFLICT (id) DO NOTHING"
     ids = []
     for s in out["structures"]:
-        sid = _uid("structure", h, s["structure_key"])
+        sid = structure_id(h, s["structure_key"], out["seed"], out["samples"])
         ids.append(sid)
         con.execute(
             "INSERT INTO economic_structures (id, structure_type, variant, structure_name, region, sector, "
@@ -717,7 +734,7 @@ def store(con, pilot: dict, out: dict) -> list[uuid.UUID]:
                      g["description"], _d(g["quantity"]), _d(g["certainty"]), g["status"], g["source_refs"],
                      g["valid_until"]))
     for pm in out["permits"]:
-        sid = _uid("structure", h, pm["structure"])
+        sid = structure_id(h, pm["structure"], out["seed"], out["samples"])
         con.execute(f"INSERT INTO network_formation_permits (id, structure_id, permit_code, permit_type, "
                     f"mandate_holder, mandate_scope, exclusivity_status, contractual_status, valid_until, status) "
                     f"VALUES (%s,%s,%s,%s,NULL,%s,%s,%s,%s,%s) {ins}",

@@ -35,6 +35,8 @@ CREATE TABLE economic_structures (
     created_at TIMESTAMP DEFAULT NOW(),
     -- invariant 12: Legal ≠ PASS nikdy v Pareto množině (ani nesplněná tvrdá omezení)
     CHECK (NOT in_pareto OR (legal_status = 'PASS' AND hard_constraints_pass)),
+    -- Pareto jen z navržených struktur bez predikovaných účastníků (invariant 15)
+    CHECK (NOT in_pareto OR (NOT has_predicted AND formation_status IN ('PROPOSED', 'READY'))),
     -- regulatorní brána: Legal = FAIL ⇒ REJECTED bez ohledu na NFS
     CHECK (legal_status = 'PASS' OR formation_status = 'REJECTED'),
     -- invariant 15: predikovaný účastník nebo potřeba ⇒ jen scénář, nikdy READY
@@ -102,7 +104,7 @@ CREATE TABLE participation_profiles (
 CREATE TABLE network_formation_permits (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     structure_id UUID NOT NULL REFERENCES economic_structures(id),
-    permit_code TEXT NOT NULL UNIQUE CHECK (permit_code ~ '^NFP-[0-9]{4}-[0-9]{4}-[A-D]$'),
+    permit_code TEXT NOT NULL UNIQUE CHECK (permit_code ~ '^NFP-[0-9]{4}-[0-9A-F]{8}-[A-D]$'),
     permit_type TEXT NOT NULL CHECK (permit_type IN ('NFP-A', 'NFP-B', 'NFP-C', 'NFP-D')),
     mandate_holder UUID,
     mandate_scope TEXT NOT NULL CHECK (has_value(mandate_scope)),
@@ -130,9 +132,13 @@ CREATE TABLE contribution_records (
     CHECK ((verification_status = 'VERIFIED') = (verified_at IS NOT NULL)),
     -- invariant 14: odměna a kredit jen z ověřeného výsledku, nikdy z modelu ani z NFP
     CHECK (value_category NOT IN ('CONTRACTUAL_REWARD', 'MOST_CREDIT') OR verification_status = 'VERIFIED'),
-    CHECK (evidence_reference !~* '^NFP-'),
-    -- invariant 13: stejný příspěvek se v jedné kategorii a metodě nezapočte dvakrát
-    UNIQUE (structure_id, value_category, method, double_count_key)
+    -- důkazem nikdy není záznam NFP (ani jeho kód kdekoli v textu; ID záznamu hlídá trigger)
+    CHECK (evidence_reference !~* 'nfp'),
+    -- invariant 13: stejný subjekt má v jedné struktuře, kategorii a metodě jen jeden příspěvek
+    UNIQUE (structure_id, entity_id, value_category, method),
+    UNIQUE (structure_id, value_category, method, double_count_key),
+    -- příspěvek jen od účastníka struktury
+    FOREIGN KEY (structure_id, entity_id) REFERENCES structure_candidates(structure_id, entity_id)
 );
 
 CREATE TABLE structure_scenarios (
@@ -145,11 +151,13 @@ CREATE TABLE structure_scenarios (
     model_version TEXT NOT NULL CHECK (has_value(model_version))
 );
 
--- Invariant 15 i v podřízených tabulkách: k READY struktuře nejde přidat predikovaného účastníka.
+-- Invariant 15 i v podřízených tabulkách: predikovaný účastník jen ve struktuře označené has_predicted,
+-- která je SCENARIO nebo REJECTED a není v Pareto.
 CREATE FUNCTION check_ready_candidate() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
-    IF NEW.evidence_status = 'PREDICTED' AND EXISTS (SELECT 1 FROM economic_structures s
-            WHERE s.id = NEW.structure_id AND s.formation_status NOT IN ('SCENARIO', 'REJECTED')) THEN
+    IF NEW.evidence_status = 'PREDICTED' AND NOT EXISTS (SELECT 1 FROM economic_structures s
+            WHERE s.id = NEW.structure_id AND s.has_predicted AND NOT s.in_pareto
+              AND s.formation_status IN ('SCENARIO', 'REJECTED')) THEN
         RAISE EXCEPTION 'structure: predicted participant only in SCENARIO structures';
     END IF;
     RETURN NEW;
@@ -158,6 +166,33 @@ CREATE TRIGGER structure_candidates_predicted BEFORE INSERT ON structure_candida
     FOR EACH ROW EXECUTE FUNCTION check_ready_candidate();
 CREATE TRIGGER participation_profiles_predicted BEFORE INSERT ON participation_profiles
     FOR EACH ROW EXECUTE FUNCTION check_ready_candidate();
+
+-- Invariant 15 pro potřeby: predikovaná mezera jen bez struktury nebo u scénáře.
+CREATE FUNCTION check_predicted_gap() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.status = 'PREDICTED' AND NEW.structure_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM economic_structures s
+            WHERE s.id = NEW.structure_id AND s.has_predicted AND NOT s.in_pareto
+              AND s.formation_status IN ('SCENARIO', 'REJECTED')) THEN
+        RAISE EXCEPTION 'structure: predicted need only in SCENARIO structures';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER formation_opportunities_predicted BEFORE INSERT ON formation_opportunities
+    FOR EACH ROW EXECUTE FUNCTION check_predicted_gap();
+
+-- Invariant 14: kredit, odměna ani žádný příspěvek se neodvozuje od záznamu NFP (ID ani kód v odkazu).
+CREATE FUNCTION check_contribution_not_from_permit() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM network_formation_permits n
+               WHERE position(lower(n.id::text) IN lower(NEW.evidence_reference)) > 0
+                  OR position(replace(lower(n.id::text), '-', '') IN replace(lower(NEW.evidence_reference), '-', '')) > 0
+                  OR position(lower(n.permit_code) IN lower(NEW.evidence_reference)) > 0) THEN
+        RAISE EXCEPTION 'contribution: evidence must not be a network formation permit';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER contribution_records_not_from_permit BEFORE INSERT ON contribution_records
+    FOR EACH ROW EXECUTE FUNCTION check_contribution_not_from_permit();
 
 -- Legal: struktura PROPOSED/READY nesmí obsahovat zakázaný vztah; Pareto struktura taky ne.
 CREATE FUNCTION check_structure_relationship() RETURNS TRIGGER LANGUAGE plpgsql AS $$

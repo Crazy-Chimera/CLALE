@@ -377,7 +377,7 @@ def test_db_inv14_permit_cannot_be_exclusive_or_rewarded(pg_db, cols, vals):
     base[cols] = vals
     with pytest.raises(psycopg.Error):
         pg_db.execute(f"""INSERT INTO network_formation_permits (structure_id, permit_code, permit_type, mandate_scope,
-            exclusivity_status, contractual_status, valid_until, status) VALUES (%s, 'NFP-2027-0001-A', 'NFP-A', 's',
+            exclusivity_status, contractual_status, valid_until, status) VALUES (%s, 'NFP-2027-0000ABCD-A', 'NFP-A', 's',
             {base['exclusivity_status']}, {base['contractual_status']}, '2027-12-31', 'RECORDED')""", (sid,))
     pg_db.rollback()
 
@@ -442,3 +442,150 @@ def test_db_stored_statuses_match_output(stored):
     for s in OUT["structures"]:
         assert rows[s["name"]]["formation_status"] == s["status"]
         assert rows[s["name"]]["in_pareto"] == s["in_pareto"]
+
+
+# --- Kontrolor v5, kolo 1 -----------------------------------------------------------------------------------------
+TDATA = ROOT / "tests" / "data"
+
+
+def test_k1_1_negative_omega_shapley_sums_to_omega_and_not_proposed():
+    p = json.loads((TDATA / "k5_negative_omega_SYNTHETIC.json").read_text(encoding="utf-8"))
+    out = aenf.run(p)
+    for s in out["structures"]:
+        if s["omega"] <= 0:
+            assert not s["constraints"]["Omega>0"] and s["status"] in ("REJECTED", "SCENARIO")
+            assert not s["in_pareto"]
+    # efektivita i pro zápornou hodnotu: v(C) se neořezává nulou
+    s = next(s for s in out["structures"] if s["structure_key"] == "A")
+    v = aenf.coalition_value(p, "A")
+    assert v(frozenset(s["members"])) == pytest.approx(s["omega"])
+    r = aenf.shapley(s["members"], v)
+    assert r["sum"] == pytest.approx(s["omega"])
+
+
+def test_k1_2_essential_benefit_compared_unrounded():
+    p = json.loads((TDATA / "k5_epe_rounding_SYNTHETIC.json").read_text(encoding="utf-8"))
+    out = aenf.run(p)
+    for s in out["structures"]:
+        bad = [pr for pr in s["epe"]["profiles"] if pr["essential"] and pr["benefit"] < pr["cost"]]
+        if bad:
+            assert not s["constraints"]["EssentialBenefit>=Cost"]
+            assert s["status"] == "REJECTED" and not s["in_pareto"]
+    b = _s(out, "B")                                   # decentralizovaná síť (dřívější „C“ z nálezu)
+    t1 = next(pr for pr in b["epe"]["profiles"] if pr["participant"] == "T1")
+    assert t1["essential"] and t1["cost"] - t1["benefit"] == pytest.approx(4e-7, abs=1e-9)
+    assert b["status"] == "REJECTED" and "B" not in out["pareto"]
+
+
+def _cand(con, sid, ref="P", status="VERIFIED"):
+    return con.execute("""INSERT INTO structure_candidates (structure_id, entity_id, external_ref, proposed_role,
+        participation_status, evidence_status) VALUES (%s, gen_random_uuid(), %s, 'm', 'CANDIDATE', %s)
+        RETURNING entity_id""", (sid, ref, status)).fetchone()["entity_id"]
+
+
+CONTRIB = """INSERT INTO contribution_records (structure_id, entity_id, contribution_type, contribution_value,
+    value_category, method, double_count_key, evidence_reference, verification_status, verified_at)
+    VALUES (%s,%s,'x',1,%s,%s,%s,%s,%s,%s)"""
+
+
+def test_k1_3_same_participant_contribution_twice_or_non_member_refused(pg_db):
+    sid = _structure(pg_db)
+    e = _cand(pg_db, sid)
+    pg_db.execute(CONTRIB, (sid, e, "CONTRIBUTION_VALUE", "SHAPLEY", "k1", "model", "PREDICTED", None))
+    for args in ((sid, e, "CONTRIBUTION_VALUE", "SHAPLEY", "k2", "model", "PREDICTED", None),
+                 (sid, "00000000-0000-0000-0000-000000000001", "CONTRIBUTION_VALUE", "SHAPLEY", "k3", "model",
+                  "PREDICTED", None)):
+        pg_db.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error):
+            pg_db.execute(CONTRIB, args)
+        pg_db.execute("ROLLBACK TO SAVEPOINT s")
+    pg_db.rollback()
+
+
+@pytest.mark.parametrize("ref", ["permit:NFP-2027-0000ABCD-A", "see nfp", "{pid}", "{pid_nodash}", "x {code} y"])
+def test_k1_4_credit_or_reward_never_from_permit(pg_db, ref):
+    sid = _structure(pg_db)
+    e = _cand(pg_db, sid)
+    pid = pg_db.execute("""INSERT INTO network_formation_permits (structure_id, permit_code, permit_type, mandate_scope,
+        exclusivity_status, contractual_status, valid_until, status) VALUES (%s, 'NFP-2027-0000ABCD-A', 'NFP-A', 's',
+        'NON_EXCLUSIVE', 'SEPARATE_CONTRACT_REQUIRED', '2027-12-31', 'RECORDED') RETURNING id""", (sid,)).fetchone()["id"]
+    ref = ref.format(pid=pid, pid_nodash=str(pid).replace("-", "").upper(), code="nfp-2027-0000abcd-a")
+    for cat in ("MOST_CREDIT", "CONTRACTUAL_REWARD", "CONTRIBUTION_VALUE"):
+        pg_db.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error):
+            pg_db.execute(CONTRIB, (sid, e, cat, "DIRECT", "k" + cat, ref, "VERIFIED", "2027-01-01"))
+        pg_db.execute("ROLLBACK TO SAVEPOINT s")
+    pg_db.rollback()
+
+
+@pytest.mark.parametrize("status", ["READY", "PROPOSED"])
+def test_k1_5_predicted_need_refused_for_non_scenario(pg_db, status):
+    sid = _structure(pg_db, formation_status=status)
+    with pytest.raises(psycopg.Error, match="predicted need"):
+        pg_db.execute("""INSERT INTO formation_opportunities (structure_id, opportunity_type, description, status,
+            source_refs, valid_until) VALUES (%s, 'DEMAND_WITHOUT_SUPPLY', 'd', 'PREDICTED', ARRAY['M01'],
+            '2027-12-31')""", (sid,))
+    pg_db.rollback()
+
+
+def test_k1_6_different_input_and_seed_can_be_stored_in_same_db(pg_db):
+    ids1 = aenf.store(pg_db, PILOT, OUT)
+    p = copy.deepcopy(PILOT)
+    p["participants"][0]["saving"] += 1
+    ids2 = aenf.store(pg_db, p, aenf.run(p))
+    out7 = aenf.run(PILOT, seed=7)
+    ids3 = aenf.store(pg_db, PILOT, out7)
+    assert not (set(ids1) & set(ids2)) and not (set(ids1) & set(ids3))
+    sid = aenf.structure_id(out7["input_sha256"], "A", 7, 200)
+    stored = {r["external"]: float(r["v"]) for r in pg_db.execute(
+        """SELECT c.external_ref AS external, r.contribution_value AS v FROM contribution_records r
+           JOIN structure_candidates c ON c.structure_id = r.structure_id AND c.entity_id = r.entity_id
+           WHERE r.structure_id = %s""", (sid,))}
+    assert stored == pytest.approx({c["participant"]: c["value"] for c in out7["nvd"]["A"]["contributions"]})
+
+
+def test_k1_7_excluded_together_fails_legal_even_without_edge():
+    p = copy.deepcopy(PILOT)
+    p["excluded_together"] = [["F03", "V02"]]       # oba jsou ve všech variantách
+    out = aenf.run(p)
+    assert all(s["legal"] == "FAIL" for s in out["structures"]) and out["pareto"] == []
+
+
+def test_k1_7_forbidden_relationship_is_edge_based():
+    """`forbidden_pairs` je zákaz vztahu (L_ij = 0 jako v RHE 1.2): bez přímého vztahu struktura projde."""
+    a = _s(OUT, "A")
+    assert {"F03", "V02"} <= set(a["members"]) and ["F03", "V02"] not in a["edges"] and a["legal"] == "PASS"
+
+
+@pytest.mark.parametrize("kw", [{"has_predicted": True, "in_pareto": True, "formation_status": "SCENARIO"},
+                                {"in_pareto": True, "formation_status": "SCENARIO"}])
+def test_k1_8_db_pareto_never_scenario_or_predicted(pg_db, kw):
+    with pytest.raises(psycopg.Error):
+        _structure(pg_db, **kw)
+    pg_db.rollback()
+
+
+def test_k1_8_predicted_candidate_only_in_flagged_scenario(pg_db):
+    sid = _structure(pg_db, formation_status="SCENARIO", in_pareto=False, has_predicted=False)
+    with pytest.raises(psycopg.Error, match="predicted"):
+        _cand(pg_db, sid, status="PREDICTED")
+    pg_db.rollback()
+    sid = _structure(pg_db, formation_status="SCENARIO", in_pareto=False, has_predicted=True)
+    _cand(pg_db, sid, status="PREDICTED")
+    pg_db.rollback()
+
+
+def test_k1_9_missing_risk_defaults_and_huge_values_rejected():
+    p = copy.deepcopy(PILOT)
+    for x in p["participants"]:
+        x.pop("risk")
+    assert aenf.run(p)["pareto"]
+    p = copy.deepcopy(PILOT)
+    p["participants"][0]["saving"] = 1e308
+    p["participants"][1]["saving"] = 1e308
+    with pytest.raises(ValueError, match="finite"):
+        aenf.run(p)
+
+
+def test_k1_9_variant_names_follow_zadani():
+    assert aenf.VARIANTS["B"].startswith("Decentral") and aenf.VARIANTS["C"].startswith("Regional")

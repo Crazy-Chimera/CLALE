@@ -13,7 +13,7 @@ import math
 import sys
 import uuid
 from collections import defaultdict
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_FLOOR, Decimal, localcontext
 
 MODEL_VERSION = "enoe-1.2.0"
 RE_MIN = 60.0                                      # [GUESS] zadání v4
@@ -44,6 +44,8 @@ def most_equilibrium(scores: dict, re_min: float = RE_MIN) -> dict:
     RE_min je 60 podle zadání; přísnější hodnota (do 100) je dovolená, mírnější ne.
     """
     re_min = _num(re_min, "re_min", RE_MIN, 100.0)
+    if _floor6(re_min) != re_min:
+        raise ValueError(f"re_min must have at most 6 decimal places: {re_min!r}")
     for k in MOST_W:
         _num(scores[k], k, 0.0, 100.0)
     sei = round(sum(MOST_W[k] * scores[k] for k in MOST_W), 6)
@@ -175,7 +177,9 @@ def _num(v, what: str, lo: float | None = 0.0, hi: float | None = None) -> float
 def _floor6(x: float) -> float:
     """Největší float ≤ x s nejvýš 6 desetinnými místy (přes Decimal, takže 64,1 zůstane 64,1
     a u velkých čísel float nezaokrouhlí nahoru)."""
-    d = Decimal(repr(float(x))).quantize(Decimal("0.000001"), rounding=ROUND_FLOOR)
+    with localcontext() as ctx:
+        ctx.prec = 400                      # quantize nesmí přetéct ani u velkých čísel (až 1e308)
+        d = Decimal(repr(float(x))).quantize(Decimal("0.000001"), rounding=ROUND_FLOOR)
     f = float(d)
     while Decimal(repr(f)) > d:
         f = math.nextafter(f, -math.inf)

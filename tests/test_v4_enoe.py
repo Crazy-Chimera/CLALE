@@ -1013,3 +1013,14 @@ def test_k4_2_re_equal_to_re_min_is_not_blocked(x):
                                         (22983826655378.473, 22983826655378.473)])
 def test_k4_floor6(x, expected):
     assert enoe._floor6(x) == expected
+
+
+# --- Kontrolor v5, kolo 1: drobné opravy v4 -------------------------------------------------------------------
+@pytest.mark.parametrize("x", [1e22, 1e100, 1.7976931348623157e308])
+def test_k5_10_floor6_huge_values(x):
+    assert enoe._floor6(x) <= x
+
+
+def test_k5_11_re_min_with_more_than_6_decimals_rejected():
+    with pytest.raises(ValueError, match="6 decimal"):
+        enoe.most_equilibrium({"EE": 1, "RE": 70, "FE": 1, "OE": 1, "IE": 1}, re_min=60.0000000001)
