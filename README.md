@@ -71,7 +71,9 @@ python -m clale_core.aenf --pilot data/SYNTHETIC/pilot_50.json [--store]
 - Varianty A–E (A centrální integrátor, B decentralizovaná síť, C regionální klastr, D sdílená infrastruktura,
   E finančně koordinovaný ekosystém – pořadí podle oddílu III a zadání), Ω(S) > 0 s tvrdými omezeními (Legal, Capacity ≥ Demand, Financial, ParticipantViability ≥ 50,
   nezbytný účastník přínos ≥ náklad, EvidenceQuality ≥ 60), Pareto množina přes 6 cílů.
-- EPE profily účasti, NVD (Shapley přesně do 12 hráčů, jinak Monte Carlo se semínkem; marginální příspěvek),
+- EPE profily účasti, NVD (Shapley přesně do 12 hráčů, jinak Monte Carlo se semínkem) i marginální příspěvek v(N) − v(N∖{i});
+  obě metody se ukládají zvlášť (method SHAPLEY / MARGINAL) a nesčítají se. Kredity a odměny v DB zatím neexistují (až RHE 1.4),
   5 oddělených kategorií hodnoty. NFP jen jako evidence mandátu: bez hodnoty, nevýhradní, odměna jen smlouvou.
 - MOST 2.0: regulatorní brána mimo průměr, NFS = průměr EE, OE, NE, CE, IE, SE; pásma 90/75/60/40.
-- Predikovaný účastník vede jen ke scénáři (nikdy READY). Nikdo se neoslovuje: účastníci zůstávají CANDIDATE.
+- Potvrzené mezery (DETECTED) se počítají bez PREDICTED a REJECTED údajů; predikovaná poptávka jde jen do
+  scénářové mezery (PREDICTED). Predikovaný účastník vede jen ke scénáři (nikdy READY). Nikdo se neoslovuje: účastníci zůstávají CANDIDATE.
