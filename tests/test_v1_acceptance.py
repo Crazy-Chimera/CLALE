@@ -19,10 +19,10 @@ def _radar(tmp_path):
 def test_point5_probability_of_non_occurrence(tmp_path):
     """Bod 5: každá potřeba má horizont T0–T4 a pravděpodobnost, že se neuskuteční = 1 − p_need."""
     for r in _radar(tmp_path):
-        assert r["horizon"] in ("T0", "T1", "T2", "T3", "T4", "")
+        assert r["horizon"] in ("T0", "T1", "T2", "T3", "T4", "BEYOND_T4")
         p_need, p_not = float(r["p_need"]), float(r["p_not"])
         assert 0 <= p_need <= 1 and 0 <= p_not <= 1
-        assert p_need + p_not == pytest.approx(1.0, abs=0.011)
+        assert p_not == pytest.approx(round(1 - p_need, 2), abs=1e-9)
 
 
 def test_point8_every_input_row_marked_synthetic():

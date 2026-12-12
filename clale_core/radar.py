@@ -11,8 +11,10 @@ from . import db
 from .labels import INFERRED, PREDICTED, UNKNOWN
 from .scoring import ALL_FEATURES, horizon, score
 
-RADAR_FIELDS = ("rank", "entity_key", "name", "region", "EPI", "RSP", "FDI", "DAI", "GPI", "UCI", "OPS", "OPC",
-                "AP", "horizon", "demand_category", "p_need", "p_not", "label")
+INDEXES = ("EPI", "RSP", "FDI", "DAI", "GPI", "UCI")
+RADAR_FIELDS = ("rank", "entity_key", "name", "region", *INDEXES, "OPS", "OPC", "AP", "horizon",
+                "demand_category", "p_need", "p_not", "label", *(f"{i}_label" for i in INDEXES))
+BEYOND = "BEYOND_T4"  # potřeba dál než 60 měsíců: v databázi i v radaru stejná hodnota
 
 
 def _num(v: str) -> float | None:
@@ -33,10 +35,10 @@ def ingest(con, rows: list[dict]) -> list[dict]:
         raw = json.dumps(r, sort_keys=True, ensure_ascii=False)
         ev = f"EV-{key}"
         db.put(con, "evidence_records", ev, source_key="SRC-SYNTHETIC", entity_key=key,
-               claim="synthetic company profile", retrieved_at=db.FIXED_TIME,
-               raw_hash=hashlib.sha256(raw.encode()).hexdigest())
+               claim="synthetic company profile", retrieved_at=db.now(),
+               raw_hash=hashlib.sha256(raw.encode()).hexdigest(), label=UNKNOWN)
         db.put(con, "entities", key, name=r["name"], ico=r["ico"], nace=r["nace"], region=r["region"],
-               synthetic=int(r["synthetic"]))
+               synthetic=int(r["synthetic"]), label=INFERRED)
         values = {f: _num(r[f]) for f in ALL_FEATURES}
         for f, v in values.items():
             db.put(con, "entity_fundamentals", f"{key}:{f}", entity_key=key, metric=f, value=v,
@@ -44,16 +46,19 @@ def ingest(con, rows: list[dict]) -> list[dict]:
         s = score(values, int(r["n_sources"]), float(r["recency"]), float(r["reliability"]),
                   bool(int(r["consistent"])))
         p_need = float(r["p_need"])
+        if not 0 <= p_need <= 1:
+            raise ValueError(f"{key}: p_need={p_need} is outside 0–1")
         h = horizon(float(r["months_to_need"]))
         db.put(con, "demand_predictions", f"DP-{key}", entity_key=key, category=r["demand_category"],
-               horizon=h or "BEYOND_T4", p_need=p_need, p_not=1 - p_need, volume=float(r["volume"]),
+               horizon=h or BEYOND, p_need=p_need, p_not=1 - p_need, volume=float(r["volume"]),
                uncertainty=float(r["uncertainty"]), label=PREDICTED, evidence_key=ev)
         db.put(con, "opportunities", f"OP-{key}", entity_key=key, ops=s.ops, opc=s.opc, ap=s.ap, label=PREDICTED)
         out.append({"entity_key": key, "name": r["name"], "region": r["region"],
                     **{k: (None if v is None else round(v, 2)) for k, v in s.indexes.items()},
-                    "OPS": round(s.ops, 2), "OPC": round(s.opc, 2), "AP": round(s.ap, 2), "horizon": h,
+                    "OPS": round(s.ops, 2), "OPC": round(s.opc, 2), "AP": round(s.ap, 2), "horizon": h or BEYOND,
                     "demand_category": r["demand_category"], "p_need": p_need, "p_not": round(1 - p_need, 2),
-                    "label": PREDICTED})
+                    "label": PREDICTED,
+                    **{f"{k}_label": (UNKNOWN if v is None else INFERRED) for k, v in s.indexes.items()}})
     con.commit()
     out.sort(key=lambda x: (-x["AP"], x["entity_key"]))
     for i, x in enumerate(out, 1):

@@ -37,13 +37,21 @@ def completeness(values: dict[str, float | None]) -> float:
     return sum(values.get(f) is not None for f in ALL_FEATURES) / len(ALL_FEATURES)
 
 
+def _check_quality(n_sources: int, recency: float, reliability: float) -> None:
+    """Vstupy kvality dat: počet zdrojů je celé číslo ≥ 0, aktuálnost a důvěryhodnost jsou v 0–1.
+    Chrání invariant 4 (DAI, OPC a AP v rozsahu 0–100)."""
+    if isinstance(n_sources, bool) or not isinstance(n_sources, int) or n_sources < 0:
+        raise ValueError(f"n_sources={n_sources!r} must be an integer >= 0")
+    for name, v in (("recency", recency), ("reliability", reliability)):
+        if not 0 <= v <= 1:  # NaN tuto podmínku nesplní, takže také skončí chybou
+            raise ValueError(f"{name}={v} is outside 0–1")
+
+
 def dai(values: dict[str, float | None], n_sources: int, recency: float, reliability: float,
         consistent: bool) -> float:
     """Data Availability Index: průměr úplnosti, počtu zdrojů (3+ = plně), aktuálnosti, důvěryhodnosti
     a konzistence, vše 0–1, výsledek 0–100."""
-    for name, v in (("recency", recency), ("reliability", reliability)):
-        if not 0 <= v <= 1:
-            raise ValueError(f"{name}={v} is outside 0–1")
+    _check_quality(n_sources, recency, reliability)
     parts = (completeness(values), min(1.0, n_sources / 3), recency, reliability, 1.0 if consistent else 0.0)
     return 100 * sum(parts) / len(parts)
 
@@ -52,6 +60,7 @@ def opc(values: dict[str, float | None], n_sources: int, recency: float, reliabi
         consistent: bool) -> float:
     """Opportunity Confidence: součin, ne průměr. Každá chybějící nebo rozporná složka sníží výsledek
     násobně, takže slabé místo nejde vyvážit jinou silnou složkou. Rozpor mezi zdroji = polovina."""
+    _check_quality(n_sources, recency, reliability)
     if n_sources == 0:
         return 0.0
     conflict_penalty = 1.0 if consistent else 0.5
@@ -68,8 +77,8 @@ def ap(ops_value: float, opc_value: float) -> float:
 
 def horizon(months_to_need: float) -> str | None:
     """T0 = potřeba už existuje, T1 0–6 m, T2 6–12 m, T3 12–24 m, T4 24–60 m, nad 60 m žádný horizont."""
-    if months_to_need < 0:
-        raise ValueError("months_to_need must be >= 0")
+    if not months_to_need >= 0:  # záporné číslo i NaN
+        raise ValueError(f"months_to_need={months_to_need} must be a number >= 0")
     for name, limit in HORIZONS:
         if months_to_need <= limit:
             return name

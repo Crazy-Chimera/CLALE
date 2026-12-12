@@ -1,19 +1,23 @@
 """SQLite schéma CLALE 3.0 (oddíl VIII): 21 tabulek s historií.
 
 Každá tabulka je verzovaná: řádek se nikdy nepřepisuje ani nemaže, změna = nový řádek se stejným
-`key` a vyšší `version`. Triggery zakazují UPDATE a DELETE, takže historie se zachová vždy.
+`key` a o jedna vyšší `version` a se skutečným časem zápisu v `created_at`. Triggery zakazují UPDATE
+a DELETE a každý INSERT, jehož verze není přesně poslední + 1. Tím padá i INSERT OR REPLACE, který by
+jinak starou verzi tiše smazal (DELETE trigger se při REPLACE bez recursive_triggers nespustí).
 """
 from .labels import ALL as LABELS
 
 # tabulka -> sloupce (kromě společných id, key, version, created_at)
 TABLES: dict[str, list[str]] = {
-    "entities": ["name TEXT NOT NULL", "ico TEXT", "nace TEXT", "region TEXT", "synthetic INTEGER NOT NULL"],
+    "entities": ["name TEXT NOT NULL", "ico TEXT", "nace TEXT", "region TEXT", "synthetic INTEGER NOT NULL",
+                 "label TEXT NOT NULL DEFAULT 'UNKNOWN'"],
     "entity_locations": ["entity_key TEXT NOT NULL", "region TEXT", "address TEXT"],
     "entity_fundamentals": ["entity_key TEXT NOT NULL", "metric TEXT NOT NULL", "value REAL",
                             "label TEXT NOT NULL", "evidence_key TEXT"],
     "data_sources": ["name TEXT NOT NULL", "kind TEXT NOT NULL", "synthetic INTEGER NOT NULL"],
     "evidence_records": ["source_key TEXT NOT NULL", "entity_key TEXT", "claim TEXT NOT NULL",
-                         "retrieved_at TEXT NOT NULL", "raw_hash TEXT NOT NULL"],
+                         "retrieved_at TEXT NOT NULL", "raw_hash TEXT NOT NULL",
+                         "label TEXT NOT NULL DEFAULT 'UNKNOWN'"],
     "regulatory_signals": ["regulation TEXT NOT NULL", "description TEXT", "effective_date TEXT",
                            "label TEXT NOT NULL", "evidence_key TEXT"],
     "legal_obligations": ["entity_key TEXT NOT NULL", "regulation TEXT NOT NULL", "label TEXT NOT NULL",
@@ -40,6 +44,9 @@ TABLES: dict[str, list[str]] = {
     "feedback_iterations": ["iteration INTEGER NOT NULL", "summary TEXT NOT NULL"],
 }
 
+# Odhady modelu: nikdy nesmí nést štítek faktu (invariant 2).
+PREDICTION_TABLES = ("demand_predictions", "opportunities", "market_gaps")
+
 # Tabulky, kde CONFIRMED/VERIFIED vyžaduje existující důkazní záznam.
 EVIDENCE_GATED = ("entity_fundamentals", "regulatory_signals", "legal_obligations", "entity_relationships")
 
@@ -52,6 +59,8 @@ def ddl() -> str:
         checks = ""
         if any(c.startswith("label ") for c in cols):
             checks = f",\n  CHECK (label IN ({labels}))"
+        if name in PREDICTION_TABLES:
+            checks += ",\n  CHECK (label NOT IN ('CONFIRMED', 'VERIFIED'))"
         if name == "demand_predictions":
             checks += ",\n  CHECK (label = 'PREDICTED')"
             checks += ",\n  CHECK (p_need >= 0 AND p_need <= 1 AND abs(p_need + p_not - 1) < 1e-9)"
@@ -63,13 +72,19 @@ def ddl() -> str:
   {col_sql},
   UNIQUE (key, version){checks}
 );
+CREATE TRIGGER {name}_next_version BEFORE INSERT ON {name}
+WHEN NEW.version IS NOT (SELECT COALESCE(MAX(version), 0) + 1 FROM {name} WHERE key = NEW.key)
+BEGIN SELECT RAISE(ABORT, 'history: {name} accepts only the next version'); END;
 CREATE TRIGGER {name}_no_update BEFORE UPDATE ON {name}
 BEGIN SELECT RAISE(ABORT, 'history: {name} is append-only'); END;
 CREATE TRIGGER {name}_no_delete BEFORE DELETE ON {name}
 BEGIN SELECT RAISE(ABORT, 'history: {name} is append-only'); END;""")
     out.append("""CREATE TRIGGER demand_predictions_need_evidence BEFORE INSERT ON demand_predictions
-WHEN NOT EXISTS (SELECT 1 FROM evidence_records WHERE key = NEW.evidence_key)
-BEGIN SELECT RAISE(ABORT, 'evidence: prediction without evidence record'); END;""")
+WHEN NOT EXISTS (SELECT 1 FROM evidence_records WHERE key = NEW.evidence_key
+                 AND entity_key = NEW.entity_key)
+BEGIN SELECT RAISE(ABORT, 'evidence: prediction without evidence record of the same entity'); END;""")
+    out.append("""CREATE TRIGGER economic_credits_disabled BEFORE INSERT ON economic_credits
+BEGIN SELECT RAISE(ABORT, 'credits: economic credits are not enabled in T-001'); END;""")
     for name in EVIDENCE_GATED:
         out.append(f"""CREATE TRIGGER {name}_fact_needs_evidence BEFORE INSERT ON {name}
 WHEN NEW.label IN ('CONFIRMED', 'VERIFIED')
