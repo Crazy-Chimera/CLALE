@@ -1,7 +1,7 @@
 use flate2::read::GzDecoder;
 use quick_xml::{events::Event, Reader};
 use serde::Serialize;
-use std::{collections::BTreeMap, env, error::Error, fs::File, path::Path};
+use std::{collections::BTreeMap, env, error::Error, fs::File, io::{BufRead, BufReader, Read}, path::Path};
 use tar::Archive;
 
 #[derive(Default, Serialize)]
@@ -26,8 +26,9 @@ fn safe_member_path(path: &Path) -> bool {
         })
 }
 
-fn inspect_xml<R: std::io::BufRead>(input: R) -> Result<(String, BTreeMap<String, u64>), Box<dyn Error>> {
-    let mut reader = Reader::from_reader(input);
+fn inspect_xml<R: Read>(input: R) -> Result<(String, BTreeMap<String, u64>), Box<dyn Error>> {
+    // tar::Entry implements Read, not BufRead; quick-xml's buffered reader needs this adapter.
+    let mut reader = Reader::from_reader(BufReader::new(input));
     reader.config_mut().trim_text(true);
     let mut buffer = Vec::new();
     let mut depth = 0usize;
