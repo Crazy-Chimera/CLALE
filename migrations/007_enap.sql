@@ -200,6 +200,10 @@ BEGIN
             WHERE e.participant_id = NEW.participant_id AND e.event_type = 'DRAFT_PREPARED') THEN
         RAISE EXCEPTION 'engagement: nothing can be sent before a draft exists';
     END IF;
+    IF NEW.event_type = 'RESPONSE_RECORDED' AND NOT EXISTS (SELECT 1 FROM engagement_events e
+            WHERE e.participant_id = NEW.participant_id AND e.event_type = 'SENT_BY_HUMAN') THEN
+        RAISE EXCEPTION 'engagement: a response needs a message sent by a human to that participant';
+    END IF;
     IF NEW.event_type = 'SENT_BY_HUMAN' THEN
         -- odeslání zapisuje ten, kdo je přihlášený jako autor změny (clale.actor), nikdy kód CLALE
         IF NEW.sent_by IS DISTINCT FROM actor_now() OR actor_now() ~* '(clale|enap|automat|bot|system)' THEN
@@ -335,8 +339,8 @@ CREATE TABLE economic_outcomes (
     CHECK (verification_status <> 'VERIFIED' OR
            (has_value(verified_by) AND verification_reference IS NOT NULL AND verified_at IS NOT NULL))
 );
-CREATE UNIQUE INDEX economic_outcomes_one_verified ON economic_outcomes (activation_case_id, outcome_type)
-    WHERE verification_status = 'VERIFIED';                    -- stejný výsledek nejde ověřit dvakrát
+CREATE UNIQUE INDEX economic_outcomes_one_verified ON economic_outcomes
+    (activation_case_id, lower(btrim(outcome_type))) WHERE verification_status = 'VERIFIED';                    -- stejný výsledek nejde ověřit dvakrát
 CREATE TRIGGER economic_outcomes_no_update BEFORE UPDATE OR DELETE ON economic_outcomes
     FOR EACH ROW EXECUTE FUNCTION forbid_change();
 CREATE TRIGGER economic_outcomes_no_truncate BEFORE TRUNCATE ON economic_outcomes
@@ -459,10 +463,16 @@ BEGIN
             WHERE contribution_id = NEW.contribution_id AND credit_type = 'EAC-P' AND credit_amount = NEW.credit_amount) THEN
         RAISE EXCEPTION 'EAC: EAC-V needs an EAC-P with the same amount';
     END IF;
-    IF NEW.credit_type = 'EAC-V' AND NOT EXISTS (SELECT 1 FROM enap_approvals a
+    -- rozhoduje poslední schválení VERIFICATION (pozdější REFUSED ověření ruší)
+    IF NEW.credit_type = 'EAC-V' AND (SELECT a.status FROM enap_approvals a
             WHERE a.activation_case_id = o.activation_case_id AND a.approval_type = 'VERIFICATION'
-              AND a.status = 'APPROVED') THEN
-        RAISE EXCEPTION 'EAC: EAC-V needs an approved verification of the case';
+            ORDER BY a.seq DESC LIMIT 1) IS DISTINCT FROM 'APPROVED' THEN
+        RAISE EXCEPTION 'EAC: EAC-V needs an approved verification of the case (latest VERIFICATION)';
+    END IF;
+    -- kredit jen účastníkovi s potvrzenou účastí
+    IF NOT EXISTS (SELECT 1 FROM enap_participants p WHERE p.id = c.participant_id
+            AND p.participation_status = 'CONFIRMED') THEN
+        RAISE EXCEPTION 'EAC: participant has no confirmed participation';
     END IF;
     IF NEW.credit_type = 'EAC-S' AND NOT EXISTS (SELECT 1 FROM enap_credits v
             JOIN settlement_records s ON s.credit_id = v.id AND s.settlement_status = 'COMPLETED'
@@ -647,3 +657,70 @@ BEGIN
 END $$;
 CREATE TRIGGER enap_approvals_lock BEFORE INSERT ON enap_approvals
     FOR EACH ROW EXECUTE FUNCTION lock_case_for_approval();
+
+-- --- Kontrolor v6, kolo 2 ------------------------------------------------------------------------------------
+-- Pořadí a časy auditních záznamů určuje databáze, nikdy klient (seq a čas nejde zadat ručně).
+CREATE FUNCTION server_order_approval() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.seq := nextval(pg_get_serial_sequence('enap_approvals', 'seq'));
+    NEW.approved_at := clock_timestamp();
+    RETURN NEW;
+END $$;
+CREATE TRIGGER enap_approvals_server_order BEFORE INSERT ON enap_approvals
+    FOR EACH ROW EXECUTE FUNCTION server_order_approval();
+CREATE FUNCTION server_time_engagement() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.event_timestamp := clock_timestamp();
+    RETURN NEW;
+END $$;
+CREATE TRIGGER engagement_events_server_time BEFORE INSERT ON engagement_events
+    FOR EACH ROW EXECUTE FUNCTION server_time_engagement();
+CREATE FUNCTION server_time_outcome() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.recorded_at := clock_timestamp();
+    IF NEW.verification_status = 'VERIFIED' THEN
+        NEW.verified_at := clock_timestamp();
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER economic_outcomes_server_time BEFORE INSERT ON economic_outcomes
+    FOR EACH ROW EXECUTE FUNCTION server_time_outcome();
+
+-- Smyšlený odkaz synthetic:… znamená, že se reálně nic nestalo: je dovolený jen u syntetického případu,
+-- a to ve všech odkazech (souhlas, komunikace, schválení, smlouva, ověření, příspěvek, vypořádání).
+CREATE FUNCTION synthetic_ref_ok(case_id UUID, ref TEXT) RETURNS BOOLEAN LANGUAGE sql STABLE AS
+$$ SELECT ref IS NULL OR ref NOT ILIKE '%synthetic:%'
+       OR EXISTS (SELECT 1 FROM activation_cases WHERE id = case_id AND synthetic) $$;
+CREATE FUNCTION check_synthetic_refs() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+DECLARE j JSONB := to_jsonb(NEW); col TEXT;
+BEGIN
+    FOREACH col IN ARRAY TG_ARGV LOOP
+        IF NOT synthetic_ref_ok((j ->> 'activation_case_id')::uuid, j ->> col) THEN
+            RAISE EXCEPTION '%.%: a synthetic reference is allowed only in a synthetic case', TG_TABLE_NAME, col;
+        END IF;
+    END LOOP;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER enap_participants_synthetic_ref BEFORE INSERT OR UPDATE ON enap_participants
+    FOR EACH ROW EXECUTE FUNCTION check_synthetic_refs('consent_reference');
+CREATE TRIGGER engagement_events_synthetic_ref BEFORE INSERT ON engagement_events
+    FOR EACH ROW EXECUTE FUNCTION check_synthetic_refs('communication_reference');
+CREATE TRIGGER enap_approvals_synthetic_ref BEFORE INSERT ON enap_approvals
+    FOR EACH ROW EXECUTE FUNCTION check_synthetic_refs('evidence_reference');
+CREATE TRIGGER contractual_records_synthetic_ref BEFORE INSERT OR UPDATE ON contractual_records
+    FOR EACH ROW EXECUTE FUNCTION check_synthetic_refs('document_reference', 'signed_by');
+CREATE TRIGGER economic_outcomes_synthetic_ref BEFORE INSERT ON economic_outcomes
+    FOR EACH ROW EXECUTE FUNCTION check_synthetic_refs('verification_reference', 'verified_by');
+CREATE TRIGGER outcome_contributions_synthetic_ref BEFORE INSERT ON outcome_contributions
+    FOR EACH ROW EXECUTE FUNCTION check_synthetic_refs('evidence_reference');
+CREATE FUNCTION check_settlement_synthetic_ref() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT synthetic_ref_ok((SELECT c.activation_case_id FROM enap_credits k
+            JOIN outcome_contributions c ON c.id = k.contribution_id WHERE k.id = NEW.credit_id),
+            NEW.settlement_reference) THEN
+        RAISE EXCEPTION 'settlement_records.settlement_reference: a synthetic reference is allowed only in a synthetic case';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER settlement_records_synthetic_ref BEFORE INSERT OR UPDATE ON settlement_records
+    FOR EACH ROW EXECUTE FUNCTION check_settlement_synthetic_ref();

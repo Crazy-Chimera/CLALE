@@ -771,3 +771,127 @@ def test_k6_minor_verifier_does_not_contribute_to_own_verification():
         if o:
             verifier = o["verified_by"].split()[0]
             assert verifier not in {x["participant"] for x in c["contributions"]}
+
+
+# --- Kontrolor v6, kolo 2 -------------------------------------------------------------------------------------
+def test_k6b_1_approval_order_and_time_set_by_server(stored):
+    con, ids = stored
+    cid = ids["CASE-2"]
+    _case2_ready(con, cid)
+    _actor(con)
+    con.execute("""INSERT INTO enap_approvals (activation_case_id, approval_type, status, checks, methodology_version,
+        seq, approved_at) VALUES (%s, 'AAG', 'PASS', %s, 'm', 1000000000000000, '2001-01-01')""",
+                (cid, json.dumps(AAG_ALL)))
+    con.execute(BLOCK_AAG, (cid, json.dumps(dict(AAG_ALL, regulatory=False))))
+    row = con.execute("SELECT max(seq) m, min(approved_at) t FROM enap_approvals WHERE activation_case_id = %s",
+                      (cid,)).fetchone()
+    assert row["m"] < 1000000000000000 and row["t"].year > 2001
+    _try(con, "UPDATE activation_cases SET status = 'ACTIVE' WHERE id = %s", (cid,), match="latest AAG is BLOCKED")
+    con.rollback()
+
+
+def test_k6b_1_event_time_set_by_server(stored):
+    con, ids = stored
+    _actor(con)
+    pid = con.execute("SELECT id FROM enap_participants WHERE activation_case_id = %s LIMIT 1",
+                      (ids["CASE-2"],)).fetchone()["id"]
+    t = con.execute("""INSERT INTO engagement_events (activation_case_id, participant_id, event_type, draft,
+        event_timestamp) VALUES (%s, %s, 'DRAFT_PREPARED', %s, '1999-01-01') RETURNING event_timestamp""",
+                    (ids["CASE-2"], pid, json.dumps(_c(OUT, "CASE-1")["drafts"]["M01"]))).fetchone()
+    assert t["event_timestamp"].year > 1999
+    con.rollback()
+
+
+def _real_case(con):
+    """Nesyntetický případ s jedním podstatným účastníkem a konceptem zprávy."""
+    _actor(con)
+    cid = con.execute("""INSERT INTO activation_cases (opportunity_id, case_name, methodology_version, synthetic)
+        VALUES (gen_random_uuid(), 'real', 'm', FALSE) RETURNING id""").fetchone()["id"]
+    pid = con.execute("""INSERT INTO enap_participants (activation_case_id, entity_id, external_ref, economic_role,
+        essential) VALUES (%s, gen_random_uuid(), 'X1', 'manufacturer', TRUE) RETURNING id""", (cid,)).fetchone()["id"]
+    return cid, pid
+
+
+@pytest.mark.parametrize("ref", ["synthetic:fake-consent", "SYNTHETIC:fake", " synthetic:x"])
+def test_k6b_2_synthetic_consent_only_in_synthetic_case(pg_db, ref):
+    cid, pid = _real_case(pg_db)
+    _try(pg_db, """UPDATE enap_participants SET consent_status = 'GRANTED', consent_reference = %s WHERE id = %s""",
+         (ref, pid), match="synthetic reference")
+    pg_db.rollback()
+
+
+@pytest.mark.parametrize("table,sql", [
+    ("enap_approvals", """INSERT INTO enap_approvals (activation_case_id, approval_type, status, evidence_reference,
+        methodology_version) VALUES (%(cid)s, 'VERIFICATION', 'APPROVED', 'synthetic:fake-audit', 'm')"""),
+    ("contractual_records", """INSERT INTO contractual_records (activation_case_id, contract_type, parties, subject,
+        document_reference, contract_status, jurisdiction) VALUES (%(cid)s, 'NDA', '{X1}', 's',
+        'synthetic:fake-contract', 'DRAFT', 'CZ')""")])
+def test_k6b_2_synthetic_refs_refused_in_real_case(pg_db, table, sql):
+    cid, _ = _real_case(pg_db)
+    _try(pg_db, sql, {"cid": cid}, match="synthetic reference")
+    pg_db.rollback()
+
+
+def test_k6b_2_store_still_works_for_synthetic_cases(stored):
+    con, ids = stored
+    n = con.execute("SELECT count(*) n FROM enap_participants WHERE consent_reference LIKE 'synthetic:%'").fetchone()
+    assert n["n"] > 0
+
+
+def test_k6b_d1_later_refused_verification_blocks_eac_v(pg_db):
+    p = copy.deepcopy(PILOT)
+    case = next(c for c in p["cases"] if c["key"] == "CASE-1")
+    case["settle"] = False
+    out = enap.run(p)
+    ids = enap.store(pg_db, p, out)
+    cid = ids["CASE-1"]
+    _actor(pg_db)
+    pg_db.execute("""INSERT INTO enap_approvals (activation_case_id, approval_type, status, evidence_reference,
+        methodology_version) VALUES (%s, 'VERIFICATION', 'REFUSED', 'doc:refused', 'm')""", (cid,))
+    # nový příspěvek a jeho EAC-P projdou, EAC-V po pozdějším REFUSED ne
+    o = _outcome(pg_db, ids)
+    used = pg_db.execute("SELECT sum(measured_contribution) s FROM outcome_contributions WHERE economic_outcome_id"
+                         " = %s", (o["id"],)).fetchone()["s"]
+    new = pg_db.execute(CONTRIB + " RETURNING id", (cid, o["id"], (o["eav"] - used) / 2, cid, "M02")).fetchone()["id"]
+    pg_db.execute("""INSERT INTO enap_credits (contribution_id, credit_type, credit_amount, credit_status,
+        methodology_version) VALUES (%s, 'EAC-P', 1, 'PROVISIONAL', 'm')""", (new,))
+    _try(pg_db, """INSERT INTO enap_credits (contribution_id, credit_type, credit_amount, credit_status,
+        methodology_version) VALUES (%s, 'EAC-V', 1, 'VERIFIED', 'm')""", (new,), match="latest VERIFICATION")
+    pg_db.rollback()
+
+
+def test_k6b_d2_no_credit_for_declined_participant(stored):
+    con, ids = stored
+    cid = ids["CASE-1"]
+    o = _outcome(con, ids)
+    used = con.execute("SELECT sum(measured_contribution) s FROM outcome_contributions WHERE economic_outcome_id"
+                       " = %s", (o["id"],)).fetchone()["s"]
+    _actor(con)
+    con.execute("UPDATE enap_participants SET participation_status = 'DECLINED' WHERE activation_case_id = %s "
+                "AND external_ref = 'M02'", (cid,))
+    new = con.execute(CONTRIB + " RETURNING id", (cid, o["id"], (o["eav"] - used) / 2, cid, "M02")).fetchone()["id"]
+    _try(con, """INSERT INTO enap_credits (contribution_id, credit_type, credit_amount, credit_status,
+        methodology_version) VALUES (%s, 'EAC-P', 1, 'PROVISIONAL', 'm')""", (new,), match="confirmed participation")
+    con.rollback()
+
+
+def test_k6b_d2_verified_outcome_type_case_insensitive(pg_db):
+    p = _unverified_pilot()
+    ids = enap.store(pg_db, p, enap.run(p))
+    cid = ids["CASE-1"]
+    _actor(pg_db)
+    ins = """INSERT INTO economic_outcomes (activation_case_id, outcome_type, realized_value, counterfactual_value,
+        incremental_cost, currency, unit, valuation_method, methodology_version, verification_status, verified_by,
+        verification_reference, verified_at) VALUES (%s, %s, 10, 1, 1, 'EUR', 'EUR', 'm', 'm',
+        'VERIFIED', 'V', 'doc:v', NOW())"""
+    pg_db.execute(ins, (cid, "savings"))
+    _try(pg_db, ins, (cid, " Savings"), match="economic_outcomes_one_verified")
+    pg_db.rollback()
+
+
+def test_k6b_d4_response_needs_a_sent_message(pg_db):
+    cid, pid = _real_case(pg_db)
+    _try(pg_db, """INSERT INTO engagement_events (activation_case_id, participant_id, event_type, response_status,
+        communication_reference) VALUES (%s, %s, 'RESPONSE_RECORDED', 'INTERESTED', 'doc:reply')""", (cid, pid),
+         match="needs a message sent by a human")
+    pg_db.rollback()

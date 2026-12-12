@@ -35,7 +35,7 @@ NS = uuid.UUID("6f1c2d1e-8a7b-4c55-9d3e-c1a1e0000014")
 
 
 def transitions() -> set[tuple[str, str]]:
-    """Povolené přechody; stejná tabulka je v migraci 004 (test ověřuje shodu)."""
+    """Povolené přechody; stejná tabulka je v migraci 007 (test ověřuje shodu)."""
     t = {(a, b) for a, b in zip(MAIN, MAIN[1:])}
     t.add(("VALIDATING", "DISCOVERED"))
     for s in MAIN[:13]:
