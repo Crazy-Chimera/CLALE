@@ -39,9 +39,7 @@ def test_acceptance_cli_pareto_nfs_shapley():
     with redirect_stdout(buf):
         assert aenf.main(["--pilot", str(ROOT / "data" / "SYNTHETIC" / "pilot_50.json")]) == 0
     out = json.loads(buf.getvalue())
-    # sítě A–C z oddílu XIV jsou v Pareto množině; D (sdílená infrastruktura) se po zavedení kapacity uzlů
-    # zmenšila na 7 projektů (kapacita T07) a vyhrává v regionálním cíli, takže je také nedominovaná
-    assert out["pareto"] == ["A", "B", "C", "D"]
+    assert out["pareto"] == ["A", "B", "C"]          # sítě A–C z oddílu XIV
     for key in out["pareto"]:
         s = _s(out, key)
         assert 0 <= s["most"]["NFS"] <= 100 and s["most"]["NFS_band"]
@@ -841,3 +839,49 @@ def test_k4_d4_stored_shapley_sums_exactly_to_stored_omega(pg_db):
 def test_k4_d5_nfs_band_out_of_range_raises():
     with pytest.raises(ValueError):
         aenf.nfs_band(float("nan"))
+
+
+# --- Kontrolor, 5. kolo (Lord: opravit body 2 a 3) -------------------------------------------------------------
+@pytest.mark.parametrize("key", ["A", "B", "C", "D"])
+def test_k5_2_assignment_never_uses_forbidden_pair_and_is_a_relationship(key):
+    """Přidělení projektu je vztah: je v edges (Legal ho kontroluje) a zakázaná dvojice se nepřidělí."""
+    allp = {p["id"]: p for p in PILOT["participants"]}
+    s0 = _s(OUT, key)
+    asg0 = aenf._assignments([allp[i] for i in s0["members"]])
+    edges0 = {tuple(e) for e in s0["edges"]}
+    assert all(tuple(sorted((n, m))) in edges0 for a in asg0.values() for m, n in a.items())
+    m, t = sorted(asg0["tech_supplier"].items())[0]
+    p = copy.deepcopy(PILOT)
+    p["forbidden_pairs"].append([t, m])
+    s = _s(aenf.run(p), key)
+    fb = aenf._forbidden(p)
+    asg = aenf._assignments([allp[i] for i in s["members"]], fb)
+    assert asg["tech_supplier"].get(m) != t
+    if [min(t, m), max(t, m)] in s["edges"]:          # vztah daný topologií (střed sítě): Legal ho zamítne
+        assert s["legal"] == "FAIL" and not s["in_pareto"] and s["status"] == "REJECTED"
+    elif s["in_pareto"] or s["status"] in ("PROPOSED", "READY"):
+        assert s["legal"] == "PASS"
+
+
+def test_k5_2_manufacturer_with_only_forbidden_supplier_is_left_out():
+    p = copy.deepcopy(PILOT)
+    techs = [x["id"] for x in p["participants"] if x["kind"] == "tech_supplier"]
+    p["forbidden_pairs"] += [[t, "M01"] for t in techs]
+    out = aenf.run(p)
+    for s in out["structures"]:
+        if s["status"] in ("PROPOSED", "READY"):
+            assert "M01" not in s["members"]
+
+
+def test_k5_3_regional_is_share_of_local_project_relationships():
+    allp = {p["id"]: p for p in PILOT["participants"]}
+    for s in OUT["structures"]:
+        asg = aenf._assignments([allp[i] for i in s["members"]], aenf._forbidden(PILOT))
+        pairs = [(n, m) for a in asg.values() for m, n in a.items()]
+        local = sum(1 for n, m in pairs if allp[n]["region"] == allp[m]["region"])
+        assert s["objectives"]["regional"] == pytest.approx(100.0 * local / len(pairs), abs=1e-6)
+
+
+def test_k5_3_small_structure_d_is_dominated():
+    front = [_s(OUT, k) for k in OUT["pareto"]]
+    assert any(aenf.dominates(f["objectives"], _s(OUT, "D")["objectives"]) for f in front)

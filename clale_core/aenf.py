@@ -193,15 +193,20 @@ def _node_cap(p: dict) -> int:
     return int(math.floor(p.get("capacity", 0.0)))
 
 
-def _assign(man: list[dict], nodes: list[dict]) -> dict:
+def _forbidden(pilot: dict) -> frozenset:
+    return frozenset(tuple(sorted(x)) for x in pilot.get("forbidden_pairs", []))
+
+
+def _assign(man: list[dict], nodes: list[dict], forbidden: frozenset = frozenset()) -> dict:
     """Přidělí každý podnik jednomu uzlu role tak, aby žádný uzel nepřekročil svou kapacitu.
 
     Deterministicky: podniky podle ID; přednost má uzel ze stejného regionu, pak uzel s největší volnou
-    kapacitou, pak ID. Podnik bez volného uzlu zůstane nepřidělený (struktura pak neprojde NodeCapacity)."""
+    kapacitou, pak ID. Zakázaná dvojice (forbidden_pairs) se nikdy nepřidělí. Podnik bez volného povoleného
+    uzlu zůstane nepřidělený (struktura pak neprojde NodeCapacity)."""
     rem = {n["id"]: _node_cap(n) for n in nodes}
     out = {}
     for m in sorted(man, key=lambda m: m["id"]):
-        free = [n for n in nodes if rem[n["id"]] > 0]
+        free = [n for n in nodes if rem[n["id"]] > 0 and tuple(sorted((n["id"], m["id"]))) not in forbidden]
         if not free:
             continue
         n = min(free, key=lambda n: (n["region"] != m["region"], -rem[n["id"]], n["id"]))
@@ -210,13 +215,16 @@ def _assign(man: list[dict], nodes: list[dict]) -> dict:
     return out
 
 
-def _assignments(members: list[dict]) -> dict:
+def _assignments(members: list[dict], forbidden: frozenset = frozenset()) -> dict:
     k = _by_kind(members)
-    return {role: _assign(k["manufacturer"], k[role]) for role in ASSIGNED_ROLES}
+    return {role: _assign(k["manufacturer"], k[role], forbidden) for role in ASSIGNED_ROLES}
 
 
-def _hub_and_edges(variant: str, members: list[dict]):
-    """Vztahy (dvojice ID) a zátěž koordinujících uzlů podle topologie."""
+def _hub_and_edges(variant: str, members: list[dict], forbidden: frozenset = frozenset()):
+    """Vztahy (dvojice ID) a zátěž koordinujících uzlů podle topologie.
+
+    Každé přidělení projektu (dodavatel, specialista, ověřovatel → podnik) je vztah v každé variantě,
+    takže ho kontroluje Legal a ukládá se do structure_relationships."""
     k = _by_kind(members)
     man = k["manufacturer"]
     edges = set()
@@ -248,15 +256,11 @@ def _hub_and_edges(variant: str, members: list[dict]):
             for h in k["integrator"]:
                 add(h["id"], p["id"])
     elif variant == "B":                      # decentralizovaná síť: každý podnik samostatné smlouvy
-        asg = _assignments(members)           # dodavatel, specialista a ověřovatel v mezích své kapacity
+        asg = _assignments(members, forbidden)   # dodavatel, specialista a ověřovatel v mezích své kapacity
         for i, m in enumerate(man):
             t = asg["tech_supplier"].get(m["id"])
             if t:
-                add(t, m["id"])
-                load[t] += 1
-            for role in ("energy_specialist", "verifier"):
-                if m["id"] in asg[role]:
-                    add(asg[role][m["id"]], m["id"])
+                load[t] += 1                  # vztah přidělení se přidá níže pro všechny varianty
             if k["finance"]:                  # finance nemá kapacitu v projektech (posuzuje se Financial)
                 add(k["finance"][i % len(k["finance"])]["id"], m["id"])
     elif variant == "D":                      # sdílená infrastruktura u největšího dodavatele technologie
@@ -286,6 +290,9 @@ def _hub_and_edges(variant: str, members: list[dict]):
                     add(i["id"], m["id"])
     else:
         raise ValueError(f"unknown variant {variant}")
+    for role, a in _assignments(members, forbidden).items():
+        for m_id, n_id in a.items():
+            add(n_id, m_id)
     return sorted(edges), dict(load)
 
 
@@ -342,8 +349,9 @@ def _core(pilot: dict, variant: str, members: list[dict]) -> dict:
     k = _by_kind(members)
     man = k["manufacturer"]
     top = TOPOLOGY[variant]
-    edges, load = _hub_and_edges(variant, members)
-    asg = _assignments(members)
+    fb = _forbidden(pilot)
+    edges, load = _hub_and_edges(variant, members, fb)
+    asg = _assignments(members, fb)
     demand = float(len(man))
     investment = sum(m.get("investment", 0.0) for m in man)
     v_direct = sum(m.get("saving", 0.0) for m in man)
@@ -384,9 +392,11 @@ def evaluate(pilot: dict, variant: str, member_ids) -> dict:
         raise ValueError(f"Omega is not finite for variant {variant} (input values too large)")
     omega_r = round(omega, 6)                 # ven i do DB jde zaokrouhlené Ω, podmínka se počítá z něj
     eq = sum(p.get("evidence_quality", 0.0) for p in members) / len(members) if members else 0.0
-    regional = (100.0 * sum(1 for m in man if any(allp[h]["region"] == m["region"] for h in load
-                                                   if (min(h, m["id"]), max(h, m["id"])) in set(edges)))
-                / demand) if demand else 0.0
+    # regionalita = podíl přidělených projektových vztahů (dodavatel, specialista, ověřovatel → podnik)
+    # uvnitř jednoho regionu; měří se na každém projektu, ne na počtu podniků u koordinátora
+    pairs = [(n_id, m_id) for a in c["asg"].values() for m_id, n_id in a.items()]
+    regional = 100.0 * sum(1 for n_id, m_id in pairs if allp[n_id]["region"] == allp[m_id]["region"]) / len(pairs) \
+        if pairs else 0.0
     res = {
         "variant": variant, "members": [p["id"] for p in members], "edges": [list(e) for e in edges],
         "demand": demand, "capacity": capacity, "capacity_by_role": caps,
@@ -437,8 +447,9 @@ def _roles_ok(variant, members_ids, pilot) -> bool:
     if not (capacity >= len(k["manufacturer"]) and cap >= inv):
         return False
     members = [allp[i] for i in members_ids]          # i kapacita jednotlivých uzlů (stejně jako NodeCapacity)
-    edges, load = _hub_and_edges(variant, members)
-    nodes = _node_problems(variant, members, edges, load, _assignments(members))
+    fb = _forbidden(pilot)
+    edges, load = _hub_and_edges(variant, members, fb)
+    nodes = _node_problems(variant, members, edges, load, _assignments(members, fb))
     return not nodes["overloaded"] and not nodes["unassigned"]
 
 
@@ -536,6 +547,7 @@ def select_members(pilot: dict, variant: str, include_predicted: bool = False) -
     ps = [p for p in pilot["participants"] if p.get("evidence_status") != "REJECTED"
           and (include_predicted or p.get("evidence_status") != "PREDICTED")]
     k = _by_kind(ps)
+    fb = _forbidden(pilot)
     support = []
     for role in ROLE_NEEDS[variant]:
         if variant == "A" and role == "integrator":
@@ -558,15 +570,16 @@ def select_members(pilot: dict, variant: str, include_predicted: bool = False) -
         if len(chosen) + 1 > capacity or inv + m.get("investment", 0.0) > capital:
             continue
         trial = support + chosen + [m]
-        edges, load = _hub_and_edges(variant, trial)
-        if _node_problems(variant, trial, edges, load, _assignments(trial))["overloaded"]:
-            continue                          # koordinující uzel by překročil svou kapacitu
+        edges, load = _hub_and_edges(variant, trial, fb)
+        nodes = _node_problems(variant, trial, edges, load, _assignments(trial, fb))
+        if nodes["overloaded"] or nodes["unassigned"]:
+            continue                          # uzel by překročil kapacitu / podnik nemá povoleného dodavatele
         chosen.append(m)
         inv += m.get("investment", 0.0)
     # podpůrný účastník bez jediného vztahu do struktury nepatří (nic nedodává, nesmí dostat přínos ani podíl)
     members = support + chosen
     for _ in range(len(members)):
-        edges, _load = _hub_and_edges(variant, members)
+        edges, _load = _hub_and_edges(variant, members, fb)
         linked = {x for e in edges for x in e}
         kept = [p for p in members if p["id"] in linked or p["kind"] == "manufacturer"]
         if len(kept) == len(members):
