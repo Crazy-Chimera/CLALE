@@ -1,45 +1,104 @@
-"""Syntetická ukázková data (SYNTHETIC). Smyšlené firmy, deterministické ze semínka."""
-import csv
+"""Syntetický svět pro český pilot EED, PPWR a CBAM (SYNTHETIC, smyšlené firmy).
+
+30 odběratelů, 12 dodavatelů, 3 předpisy, 2 záměrní dvojníci a 1 konflikt IČO, který se nesmí sloučit.
+Vše deterministicky ze semínka.
+
+    python -m clale_core.synthetic data/SYNTHETIC/world.json
+"""
+import json
 import sys
 
 import numpy as np
 
+from . import rhe
 from .scoring import ALL_FEATURES
 
-CATEGORIES = ("energeticke_technologie", "bateriove_systemy", "recyklacni_zarizeni", "merici_technologie",
-              "software", "certifikace", "logistika", "financovani")
 REGIONS = ("Praha", "Stredocesky", "Jihomoravsky", "Moravskoslezsky", "Ustecky")
+REGULATIONS = [
+    {"key": "EED", "legal_reference": "Directive (EU) 2023/1791", "title": "Energy Efficiency Directive",
+     "categories": ["energeticke_uspory", "mereni_energie"]},
+    {"key": "PPWR", "legal_reference": "Regulation (EU) 2025/40", "title": "Packaging and Packaging Waste Regulation",
+     "categories": ["recyklovatelne_obaly", "evidence_obalu"]},
+    {"key": "CBAM", "legal_reference": "Regulation (EU) 2023/956", "title": "Carbon Border Adjustment Mechanism",
+     "categories": ["emisni_data", "nizkoemisni_vyroba"]},
+]
+SOURCE = {"source_id": "SRC-SYNTHETIC", "source_url": "synthetic://clale/world", "license_status": "SYNTHETIC",
+          "retrieved_at": "2026-12-12T00:00:00", "published_at": "2026-12-12T00:00:00"}
 
 
-def companies(n: int = 20, seed: int = 7) -> list[dict]:
+def _u(rng, lo=5.0, hi=95.0) -> float:
+    return round(float(rng.uniform(lo, hi)), 1)
+
+
+def _signals(rng, weights: dict) -> dict:
+    return {k: _u(rng) for k in weights}
+
+
+def build(seed: int = 11) -> dict:
     rng = np.random.default_rng(seed)
-    rows = []
-    for i in range(n):
-        row = {"entity_key": f"SYN-{i + 1:03d}", "name": f"SYNTHETIC Firma {i + 1:03d} s.r.o.",
-               "ico": f"{int(rng.integers(10_000_000, 99_999_999))}", "nace": f"C{int(rng.integers(10, 33))}",
-               "region": REGIONS[int(rng.integers(len(REGIONS)))], "synthetic": 1}
+    categories = [c for r in REGULATIONS for c in r["categories"]]
+    products = [{"key": f"P-{c}-{j}", "category": c, "name": f"{c} reseni {j}"} for c in categories for j in (1, 2)]
+    entities, buyer_signals, offers = [], {}, []
+
+    def company(key, role, i):
+        e = {"key": key, "role": role, "name": f"SYNTHETIC {role.title()} {i:03d} s.r.o.",
+             "ico": f"{20_000_000 + i * 7919 + (0 if role == 'buyer' else 500_000)}",
+             "lei": f"SYN{key.replace('-', '')}".ljust(20, "0")[:20],
+             "address": f"Prumyslova {i}, {REGIONS[i % len(REGIONS)]}", "region": REGIONS[i % len(REGIONS)],
+             "nace": f"C{10 + i % 23}", "parent": f"GRP-{i % 9}", "domain": f"{key.lower()}.example",
+             "synthetic": 1}
         for f in ALL_FEATURES:
-            # zhruba 10 % údajů chybí, aby se projevila úplnost v DAI a OPC
-            row[f] = "" if rng.random() < 0.10 else f"{rng.uniform(5, 95):.1f}"
-        row["n_sources"] = int(rng.integers(0, 6))
-        row["recency"] = f"{rng.uniform(0.3, 1.0):.2f}"
-        row["reliability"] = f"{rng.uniform(0.4, 1.0):.2f}"
-        row["consistent"] = int(rng.random() > 0.2)
-        row["demand_category"] = CATEGORIES[int(rng.integers(len(CATEGORIES)))]
-        row["months_to_need"] = int(rng.integers(0, 61))
-        row["p_need"] = f"{rng.uniform(0.1, 0.9):.2f}"
-        row["volume"] = f"{rng.uniform(1, 50):.1f}"
-        row["uncertainty"] = f"{rng.uniform(0.1, 0.5):.2f}"
-        rows.append(row)
-    return rows
+            e[f] = None if rng.random() < 0.1 else _u(rng)
+        e.update(n_sources=int(rng.integers(0, 6)), recency=round(float(rng.uniform(0.3, 1)), 2),
+                 reliability=round(float(rng.uniform(0.4, 1)), 2), consistent=bool(rng.random() > 0.2))
+        return e
 
+    def buyer_signals_for(i):
+        reg = REGULATIONS[(i - 1) % 3]
+        cat = reg["categories"][int(rng.integers(2))]
+        flags = {"regulation_adopted": True, "scope_identified": True, "entity_likely": bool(rng.random() > 0.15),
+                 "legal_conditions_met": bool(rng.random() > 0.5), "scope_evidence": bool(rng.random() > 0.6),
+                 "need_verified": bool(rng.random() > 0.8)}
+        value_min = int(rng.integers(1, 5)) * 1_000_000
+        return {
+            "regulation": reg["key"], "category": cat, "ris": _signals(rng, rhe.RIS_W), "rs_flags": flags,
+            "fdi": _signals(rng, rhe.FDI_W), "months": int(rng.integers(0, 61)),
+            "p_purchase_given_need": round(float(rng.uniform(0.2, 0.9)), 2), "volume": int(rng.integers(1, 20)),
+            "value_min": value_min, "value_max": value_min * 3, "sns": _signals(rng, rhe.SNS_W),
+            "pfs": {p["key"]: _signals(rng, rhe.PFS_W) for p in products if p["category"] == cat},
+            "most": {c: (c != "legal" or rng.random() > 0.1) for c in rhe.MOST_CHECKS},
+        }
 
-def write(path: str, rows: list[dict]) -> None:
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
-        w.writeheader()
-        w.writerows(rows)
+    for i in range(1, 31):
+        key = f"B{i:03d}"
+        entities.append(company(key, "buyer", i))
+        buyer_signals[key] = buyer_signals_for(i)
+    for i in range(1, 13):
+        key = f"S{i:03d}"
+        entities.append(company(key, "supplier", i))
+        for cat in (categories[(i - 1) % 6], categories[(i + 2) % 6]):
+            declared = True
+            references = bool(rng.random() > 0.4)
+            confirmed = bool(references and rng.random() > 0.5)
+            offers.append({"supplier": key, "category": cat, "capacity": int(rng.integers(2, 15)),
+                           "declared": declared, "references": references, "confirmed": confirmed,
+                           "regions": sorted({REGIONS[i % 5], REGIONS[(i + 1) % 5]}),
+                           "scs": _signals(rng, rhe.SCS_W)})
+    # dvojník 1: stejný IČO, varianta názvu → automatické sloučení
+    b1 = next(e for e in entities if e["key"] == "B001")
+    entities.append({**b1, "key": "B031", "name": b1["name"].replace(" s.r.o.", ", s.r.o.")})
+    # dvojník 2: stejné LEI, jen jinak psaná adresa
+    b2 = next(e for e in entities if e["key"] == "B002")
+    entities.append({**b2, "key": "B032", "address": b2["address"].upper()})
+    # konflikt: vše stejné jako B003, ale jiné IČO → nesmí se sloučit
+    b3 = next(e for e in entities if e["key"] == "B003")
+    entities.append({**b3, "key": "B033", "ico": str(int(b3["ico"]) + 1), "lei": None})
+    buyer_signals["B033"] = buyer_signals_for(33)
+    return {"source": SOURCE, "regulations": REGULATIONS, "products": products, "entities": entities,
+            "buyer_signals": buyer_signals, "supplier_offers": offers}
 
 
 if __name__ == "__main__":
-    write(sys.argv[1] if len(sys.argv) > 1 else "data/sample_entities_SYNTHETIC.csv", companies())
+    path = sys.argv[1] if len(sys.argv) > 1 else "data/SYNTHETIC/world.json"
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(build(), f, ensure_ascii=False, indent=1, sort_keys=True)

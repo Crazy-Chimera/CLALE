@@ -4,17 +4,18 @@ Autonomous Economic Opportunity Intelligence & Activation.
 
 Vývoj probíhá ve větvích přes pull requesty. Tento úvodní commit obsahuje jen README, aby šlo otevírat PR.
 
-## T-001 v1: CLALE 3.0 Intelligence Core (offline)
+## T-001 v2: Research-Hacker Engine 1.0, offline jádro
 
 ```bash
 pip install -r requirements.txt
 python -m pytest -q
-python -m clale_core.radar --db clale.db --input data/sample_entities_SYNTHETIC.csv --out radar.csv
+python -m clale_core.synthetic data/SYNTHETIC/world.json      # znovu vytvoří syntetický svět
+python -m clale_core.cycle --db clale.db --input data/SYNTHETIC/ --out reports/
 ```
 
-- SQLite schéma 21 tabulek s historií: řádek se nepřepisuje ani nemaže, změna = nová verze.
-- Skóre EPI, RSP, FDI, DAI, GPI, UCI → OPS = 0,20 EPI + 0,20 RSP + 0,25 FDI + 0,10 GPI + 0,10 DAI + 0,15 UCI,
-  OPC (součin, penalizuje chybějící a rozporné údaje), AP = OPS × OPC / 100, horizonty T0–T4.
-- Štítky CONFIRMED / VERIFIED / INFERRED / PREDICTED / UNKNOWN; predikce nikdy nemá štítek faktu
-  a bez důkazního záznamu ji databáze odmítne.
-- Data v `data/` jsou smyšlená (SYNTHETIC).
+- `research_hacker_cycle()` pro pilot EED, PPWR a CBAM: RHE-02 entity resolution (EMS, konfliktní ID blokuje),
+  RHE-03 profil (EPI, ECI, EDI, UCI, DAI, OPC), RHE-04 RIS + RS0–RS5, RHE-05 FDI s P(potřeba) a P(nákup),
+  RHE-06 PFS, RHE-07 SCS + C0/C1/C2, RHE-08 EGI (jen C2), RHE-09 SNS, RHE-10 OPS + brána MOST (právní STOP).
+- SQLite, 26 tabulek s historií a proveniencí (source_id, retrieved_at, raw_record_hash povinné).
+- 7 radarů jako CSV + audit sjednocení subjektů.
+- Data v `data/SYNTHETIC/` jsou smyšlená.

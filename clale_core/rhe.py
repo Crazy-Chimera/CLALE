@@ -1,0 +1,127 @@
+"""Research-Hacker Engine 1.0: skóre modulů RHE-04 až RHE-10 (čisté funkce, bez databáze).
+
+Všechny dílčí signály jsou na škále 0–100. Váhy jsou ze specifikace RHE 1.0 a každá sada dává součet 1.
+"""
+from dataclasses import dataclass
+
+RIS_W = {"legal_relevance": 0.25, "sector_match": 0.20, "activity_match": 0.20, "size_match": 0.15,
+         "time_proximity": 0.10, "evidence_quality": 0.10}
+FDI_W = {"regulatory_signal": 0.25, "operational_signal": 0.20, "procurement_history": 0.15,
+         "replacement_signal": 0.15, "sector_trend": 0.15, "supply_chain_signal": 0.10}
+PFS_W = {"technical_match": 0.30, "economic_match": 0.25, "regulatory_fit": 0.15, "implementation_fit": 0.15,
+         "supplier_availability": 0.15}
+SCS_W = {"product_match": 0.25, "technical_capability": 0.20, "geographic_fit": 0.15, "track_record": 0.15,
+         "certification": 0.10, "financial_reliability": 0.10, "data_confidence": 0.05}
+SNS_W = {"demand_complementarity": 0.25, "supply_complementarity": 0.20, "geographic_proximity": 0.15,
+         "regulatory_relevance": 0.15, "economic_feasibility": 0.15, "relationship_confidence": 0.10}
+OPS_W = {"FDI": 0.20, "EPI": 0.15, "RIS": 0.15, "EGI": 0.15, "SNS": 0.15, "PFS": 0.10, "OPC": 0.10}
+ALL_WEIGHTS = {"RIS": RIS_W, "FDI": FDI_W, "PFS": PFS_W, "SCS": SCS_W, "SNS": SNS_W, "OPS": OPS_W}
+
+RELATIONSHIP_TYPES = ("SUPPLIES_TO", "BUYS_FROM", "PRODUCES", "INTEGRATES", "SERVICES", "FINANCES", "INSURES",
+                      "CERTIFIES", "LOCATED_NEAR", "SHARES_CAPACITY_WITH", "REGULATORY_EXPOSURE_TO")
+HORIZONS_M = ((6, "0-6"), (12, "6-12"), (24, "12-24"), (60, "24-60"))
+
+
+def weighted(weights: dict[str, float], signals: dict[str, float]) -> float:
+    missing = [k for k in weights if k not in signals]
+    if missing:
+        raise KeyError(f"missing signals: {missing}")
+    for k in weights:
+        if not 0 <= signals[k] <= 100:
+            raise ValueError(f"{k}={signals[k]} is outside 0–100")
+    return sum(w * signals[k] for k, w in weights.items())
+
+
+# --- RHE-04 Regulatory Impact -------------------------------------------------------------
+RS = ("RS0", "RS1", "RS2", "RS3", "RS4", "RS5")
+
+
+def rs_class(regulation_adopted: bool, scope_identified: bool, entity_likely: bool, legal_conditions_met: bool,
+             scope_evidence: bool, need_verified: bool) -> str:
+    """RS0 signál → RS1 přijatý předpis → RS2 oblast působnosti → RS3 pravděpodobně dotčený podnik →
+    RS4 potvrzený (jen s důkazem působnosti a splněnými právními podmínkami) → RS5 ověřená potřeba.
+    Bez právní podmínky nebo bez důkazu je nejvýš RS3."""
+    if not regulation_adopted:
+        return "RS0"
+    if not scope_identified:
+        return "RS1"
+    if not entity_likely:
+        return "RS2"
+    if not (legal_conditions_met and scope_evidence):
+        return "RS3"
+    return "RS5" if need_verified else "RS4"
+
+
+# --- RHE-05 Future Demand -----------------------------------------------------------------
+def horizon_bucket(months: float) -> str | None:
+    if months < 0:
+        raise ValueError("months must be >= 0")
+    for limit, name in HORIZONS_M:
+        if months <= limit:
+            return name
+    return None
+
+
+@dataclass(frozen=True)
+class DemandPrediction:
+    fdi: float
+    horizon: str | None
+    p_need: float
+    p_purchase: float  # P(nákup) ≤ P(potřeba): nákup předpokládá potřebu
+
+
+def predict_demand(signals: dict[str, float], months: float, p_purchase_given_need: float) -> DemandPrediction:
+    if not 0 <= p_purchase_given_need <= 1:
+        raise ValueError("p_purchase_given_need must be in 0–1")
+    f = weighted(FDI_W, signals)
+    p_need = f / 100
+    return DemandPrediction(f, horizon_bucket(months), p_need, p_need * p_purchase_given_need)
+
+
+# --- RHE-07 Supplier capacity classes -------------------------------------------------------
+def capacity_class(publicly_declared: bool, references_documented: bool, confirmed_by_supplier: bool) -> str:
+    """C0 jen veřejně deklarováno, C1 doloženo referencemi, C2 aktuální kapacitu potvrdil dodavatel.
+    Jen confirmed_by_supplier dává C2."""
+    if confirmed_by_supplier:
+        return "C2"
+    if references_documented:
+        return "C1"
+    if publicly_declared:
+        return "C0"
+    return "NONE"
+
+
+VERIFIED_CAPACITY_CLASSES = ("C2",)
+
+
+# --- RHE-08 Economic Gap ------------------------------------------------------------------
+def egi(predicted_demand: float, capacities: list[tuple[str, float]]) -> float:
+    """EGI na škále 0–100 = 100 · max(0, D − S) / max(D, 1), S = jen ověřená kapacita (C2) [GUESS v2]."""
+    if predicted_demand < 0 or any(c < 0 for _, c in capacities):
+        raise ValueError("demand and capacities must be >= 0")
+    s = sum(c for cls, c in capacities if cls in VERIFIED_CAPACITY_CLASSES)
+    return 100 * max(0.0, predicted_demand - s) / max(predicted_demand, 1.0)
+
+
+# --- RHE-10 Ranking + MOST gate ---------------------------------------------------------------
+MOST_CHECKS = ("legal", "economic", "operational", "financial", "data_quality", "double_counting", "data_protection")
+
+
+@dataclass(frozen=True)
+class GateResult:
+    status: str  # PASS / STOP / REVIEW
+    failed: tuple[str, ...]
+
+
+def most_gate(checks: dict[str, bool]) -> GateResult:
+    missing = [c for c in MOST_CHECKS if c not in checks]
+    if missing:
+        raise KeyError(f"missing MOST checks: {missing}")
+    failed = tuple(c for c in MOST_CHECKS if not checks[c])
+    if "legal" in failed:
+        return GateResult("STOP", failed)
+    return GateResult("PASS" if not failed else "REVIEW", failed)
+
+
+def ops(scores: dict[str, float]) -> float:
+    return weighted(OPS_W, scores)
