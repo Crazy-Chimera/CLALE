@@ -130,14 +130,25 @@ python -m clale_core.aenf --pilot data/SYNTHETIC/pilot_50.json [--store]
 - Potvrzené mezery (DETECTED) se počítají bez PREDICTED a REJECTED údajů; predikovaná poptávka jde jen do
   scénářové mezery (PREDICTED). Predikovaný účastník vede jen ke scénáři (nikdy READY). Nikdo se neoslovuje: účastníci zůstávají CANDIDATE.
 
-## RHE 1.4: Economic Network Activation Protocol
+## T-001 v6: RHE 1.4 ENAP (Economic Network Activation Protocol, offline)
 
-`clale_core.enap` implementuje nejmenší bezpečný aktivační protokol nad PostgreSQL. Stavová posloupnost je
-`DISCOVERED → CONTACT_APPROVED → INTEREST_VERIFIED → OFFER_APPROVED → CONTRACT_APPROVED → REALIZED → VERIFIED`.
-Příprava kontaktů a smluv je pouze auditovaná; modul neposílá komunikaci, nezavazuje strany ani neprovádí platbu.
-Návrh musí být `PROPOSED` nebo `READY`, bez predikovaných účastníků a právně přípustný. Výsledky a EAC-V
-vznikají pouze po ověřené realizaci a samostatném lidském schválení. `004_activation_protocol.sql` doplňuje
-aktivační případy, účastníky, schválení, smluvní reference, výsledky, příspěvky, kredity a frikční záznamy.
+```bash
+python -m clale_core.enap_synthetic data/SYNTHETIC/pilot_30.json      # syntetický pilot, 30 účastníků
+python -m clale_core.enap --pilot data/SYNTHETIC/pilot_30.json         # simulace + auditní stopa, nic neukládá
+python -m clale_core.enap --pilot data/SYNTHETIC/pilot_30.json --store # totéž přes PostgreSQL (migrace 007)
+```
+
+- Stavový automat DISCOVERED → … → APPROVED → ACTIVE → VERIFYING → SETTLED → CLOSED se zvláštními stavy
+  REJECTED, WITHDRAWN, SUSPENDED, EXPIRED a DISPUTED. Přechody hlídá databáze; historie vzniká jen triggerem.
+- OVI, PRI, ESN, AAG (9 kontrol, stav musí odpovídat kontrolám), EAV, CV/DCI, EAI, koncepty EAE a ETF.
+- Kód nic neodesílá. Záznam SENT_BY_HUMAN zapisuje jen člověk, který zprávu odeslal (sent_by = aktér),
+  a odkaz `synthetic:` je dovolený jen u syntetického případu.
+- Kredity EAC-P / EAC-V / EAC-S vznikají jen z ověřeného výsledku a ověřeného příspěvku; součet nepřekročí EAV.
+  EAC-P je vždy označen jako předběžný.
+- Souběh: zámek přes tabulku `enap_guard` platí v READ COMMITTED, REPEATABLE READ i SERIALIZABLE.
+- `007_enap.sql` nahrazuje modul z `004_activation_protocol.sql`; tabulky z 004 zůstávají v databázi, ale kód je
+  nepoužívá. Kolidující názvy jsou v 007 přejmenované na `enap_participants`, `enap_participant_history`,
+  `enap_approvals` a `enap_credits`.
 
 ## MOST VALUE 2.0
 
