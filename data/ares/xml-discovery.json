@@ -1,0 +1,23 @@
+{
+  "archive": "data/ares/ares_vreo_all.tar.gz",
+  "xml_files": 1298449,
+  "malformed_xml_files": 0,
+  "root_element_counts": {
+    "Ares_odpovedi": 1298449
+  },
+  "direct_child_element_counts": {
+    "Odpoved": 1298449
+  },
+  "sample_paths": [
+    "./VYSTUP/DATA/00000108.xml",
+    "./VYSTUP/DATA/00000124.xml",
+    "./VYSTUP/DATA/00000205.xml",
+    "./VYSTUP/DATA/00000248.xml",
+    "./VYSTUP/DATA/00000256.xml",
+    "./VYSTUP/DATA/00000264.xml",
+    "./VYSTUP/DATA/00000272.xml",
+    "./VYSTUP/DATA/00000337.xml",
+    "./VYSTUP/DATA/00000345.xml",
+    "./VYSTUP/DATA/00000353.xml"
+  ]
+}
