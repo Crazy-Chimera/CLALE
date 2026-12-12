@@ -385,3 +385,51 @@ def test_k1_d1_null_inside_evidence_ids_refused(ran, table):
     with pytest.raises(psycopg.Error):
         con.execute(f"UPDATE {table} SET evidence_ids = '{{NULL}}' WHERE id = %s", (row["id"],))
     con.rollback()
+
+
+# --- 2. kolo Kontrolora v3 ---------------------------------------------------------------------
+def test_k2_n1_scope_evidence_bound_to_regulation_id_not_text(ran):
+    """Předpis B = 'A applies to ...': důkaz B nesmí potvrdit předpis A (vazba přes ID, ne přes text)."""
+    con, _ = ran
+    c = _confirmed(con)
+    ref = _one(con, """SELECT r.legal_reference, r.id FROM regulatory_rules rr JOIN regulations r
+        ON r.id = rr.regulation_id WHERE rr.id = %s""", (c["rule_id"],))
+    longer = _one(con, "INSERT INTO regulations (legal_reference) VALUES (%s) RETURNING id",
+                  (ref["legal_reference"] + " applies to Annex II",))["id"]
+    short = _one(con, "INSERT INTO regulations (legal_reference) VALUES ('Reg X') RETURNING id")["id"]
+    rule_short = _one(con, "INSERT INTO regulatory_rules (regulation_id) VALUES (%s) RETURNING id", (short,))["id"]
+    sr = _one(con, "SELECT source_record_id FROM evidence_records WHERE id = %s", (c["scope_id"],))["source_record_id"]
+    claims = (f"regulation scope [{longer}]: Reg X applies to Annex II applies to K",  # nový formát s ID
+              "regulation scope: Reg X applies to Annex II applies to K")              # textový formát z kola 1
+    for claim in claims:
+        ev = _one(con, """INSERT INTO evidence_records (entity_id, source_record_id, evidence_type, claim,
+            verification_status) VALUES (%s, %s, 'regulation_scope', %s, 'VERIFIED') RETURNING id""",
+                  (c["entity_id"], sr, claim))["id"]
+        con.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error, match="evidence"):
+            con.execute("""INSERT INTO entity_regulatory_exposure (entity_id, rule_id, regulatory_status,
+                evidence_ids) VALUES (%s, %s, 'CONFIRMED', %s)""", (c["entity_id"], rule_short, [ev]))
+        con.execute("ROLLBACK TO SAVEPOINT s")
+    con.rollback()
+
+
+@pytest.mark.parametrize("table", ["entity_regulatory_exposure", "supplier_offers"])
+def test_k2_n2_null_inside_other_evidence_arrays_refused(ran, table):
+    con, _ = ran
+    row = _one(con, f"SELECT id, evidence_ids FROM {table} LIMIT 1")
+    with pytest.raises(psycopg.Error):
+        con.execute(f"UPDATE {table} SET evidence_ids = %s WHERE id = %s", (list(row["evidence_ids"]) + [None],
+                                                                            row["id"]))
+    con.rollback()
+
+
+@pytest.mark.parametrize("which", ["missing", "unrelated_entity"])
+def test_k2_n2_relationship_evidence_must_exist_and_belong(ran, which):
+    con, _ = ran
+    rel = _one(con, "SELECT * FROM entity_relationships LIMIT 1")
+    other = _one(con, """SELECT id FROM evidence_records WHERE entity_id NOT IN (%s, %s) LIMIT 1""",
+                 (rel["source_entity_id"], rel["target_entity_id"]))["id"]
+    ids = [uuid.uuid4()] if which == "missing" else [other]
+    with pytest.raises(psycopg.Error, match="evidence"):
+        con.execute("UPDATE entity_relationships SET evidence_ids = %s WHERE id = %s", (ids, rel["id"]))
+    con.rollback()

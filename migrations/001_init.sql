@@ -172,25 +172,25 @@ CREATE TABLE entity_regulatory_exposure (
     regulatory_impact_score NUMERIC(5,2) CHECK (in_unit(regulatory_impact_score)),
     probability NUMERIC(5,2) CHECK (in_unit(probability)),
     confidence NUMERIC(5,2) CHECK (in_unit(confidence)),
-    evidence_ids UUID[],
+    evidence_ids UUID[] CHECK (array_position(evidence_ids, NULL) IS NULL),
     human_review_required BOOLEAN DEFAULT TRUE,
     assessed_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- Invariant 3: CONFIRMED jen s důkazem působnosti téhož předpisu pro tutéž firmu.
 CREATE FUNCTION check_confirmed_exposure() RETURNS TRIGGER LANGUAGE plpgsql AS $$
-DECLARE ref TEXT;
+DECLARE tag TEXT;
 BEGIN
     IF NEW.regulatory_status = 'CONFIRMED' THEN
-        SELECT r.legal_reference INTO ref FROM regulatory_rules rr JOIN regulations r ON r.id = rr.regulation_id
+        -- důkaz nese ID předpisu (UUID pevné délky), takže shoda nezávisí na textu odkazu na předpis
+        SELECT 'regulation scope [' || rr.regulation_id::text || ']: ' INTO tag FROM regulatory_rules rr
             WHERE rr.id = NEW.rule_id;
         IF NOT EXISTS (SELECT 1 FROM evidence_records e
                        WHERE e.id = ANY(COALESCE(NEW.evidence_ids, '{}'))
                          AND e.entity_id = NEW.entity_id
                          AND e.evidence_type = 'regulation_scope'
                          AND e.verification_status = 'VERIFIED'
-                         AND left(e.claim, length('regulation scope: ' || ref || ' applies to '))
-                             = 'regulation scope: ' || ref || ' applies to ') THEN
+                         AND left(e.claim, length(tag)) = tag) THEN
             RAISE EXCEPTION 'evidence: CONFIRMED exposure without verified scope evidence of the same entity and regulation';
         END IF;
     END IF;
@@ -218,13 +218,17 @@ CREATE TABLE demand_predictions (
     riec_status TEXT NOT NULL DEFAULT 'PREDICTED' CHECK (riec_status IN ('PREDICTED', 'UNVERIFIED', 'REJECTED'))
 );
 
--- Každý důkaz predikce musí existovat a patřit téže firmě.
+-- Každý důkaz predikce musí existovat a patřit téže firmě; důkaz vazby jednomu z jejích dvou subjektů.
 CREATE FUNCTION check_evidence_ids() RETURNS TRIGGER LANGUAGE plpgsql AS $$
-DECLARE ids UUID[]; owner UUID;
+DECLARE ids UUID[]; owners UUID[];
 BEGIN
     ids := NEW.evidence_ids;
-    owner := CASE TG_TABLE_NAME WHEN 'demand_predictions' THEN NEW.entity_id END;
-    IF (SELECT count(DISTINCT e.id) FROM evidence_records e WHERE e.id = ANY(ids) AND e.entity_id = owner)
+    IF TG_TABLE_NAME = 'demand_predictions' THEN
+        owners := ARRAY[NEW.entity_id];
+    ELSE
+        owners := ARRAY[NEW.source_entity_id, NEW.target_entity_id];
+    END IF;
+    IF (SELECT count(DISTINCT e.id) FROM evidence_records e WHERE e.id = ANY(ids) AND e.entity_id = ANY(owners))
         <> (SELECT count(DISTINCT x) FROM unnest(ids) x) THEN
         RAISE EXCEPTION 'evidence: % references missing evidence or evidence of another entity', TG_TABLE_NAME;
     END IF;
@@ -259,7 +263,7 @@ CREATE TABLE supplier_offers (
     capability_score NUMERIC(5,2) CHECK (in_unit(capability_score)),
     verification_status TEXT CHECK (verification_status IN
         ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
-    evidence_ids UUID[]
+    evidence_ids UUID[] CHECK (array_position(evidence_ids, NULL) IS NULL)
 );
 
 CREATE TABLE supplier_capacity_assertions (
@@ -320,6 +324,8 @@ CREATE TABLE entity_relationships (
     valid_to TIMESTAMPTZ,
     CHECK (valid_to IS NULL OR valid_to >= valid_from)
 );
+CREATE TRIGGER entity_relationships_evidence BEFORE INSERT OR UPDATE ON entity_relationships
+    FOR EACH ROW EXECUTE FUNCTION check_evidence_ids();
 
 CREATE TABLE synergy_networks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

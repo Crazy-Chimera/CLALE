@@ -29,7 +29,7 @@ MODEL_VERSION = "rhe-1.1"
 NS = uuid.UUID("6f1c2d1e-8a7b-4c55-9d3e-c1a1e0000011")
 VALIDATORS = {"ico": ico_valid, "lei": lei_valid, "vat": cz_vat_valid}
 HORIZON_LABEL = {"0-6": "0–6 měsíců", "6-12": "6–12 měsíců", "12-24": "12–24 měsíců", "24-60": "24–60 měsíců"}
-SCOPE_PREFIX = "regulation scope: "
+SCOPE_TAG = "regulation scope [{}]: "  # ID předpisu v důkazu působnosti, viz check_confirmed_exposure
 
 
 def uid(*parts) -> uuid.UUID:
@@ -130,7 +130,7 @@ def run(con, world: dict) -> dict:
                                               "evidence_id": company_ev[e["key"]]})
 
     # regulace a pravidla
-    rule_id, reg_ref = {}, {}
+    rule_id, reg_ref, reg_id = {}, {}, {}
     for r in world["regulations"]:
         reg = _insert(con, "regulations", {"id": uid("reg", r["key"]), "legal_reference": r["legal_reference"],
                                            "title": r["title"], "jurisdiction": "EU", "legal_status": "ADOPTED"})
@@ -138,6 +138,7 @@ def run(con, world: dict) -> dict:
             "id": uid("rule", r["key"]), "regulation_id": reg, "rule_name": r["key"],
             "demand_categories": r["categories"], "legal_review_status": "NOT_REVIEWED"})
         reg_ref[r["key"]] = r["legal_reference"]
+        reg_id[r["key"]] = reg
 
     # produkty, dodavatelé, kapacity
     product_id = {p["key"]: _insert(con, "products", {
@@ -181,7 +182,8 @@ def run(con, world: dict) -> dict:
         exp_ev = [sig_ev]
         if status == "CONFIRMED":
             exp_ev = [evidence(f"scope:{k}:{sig['regulation']}", eid, f"SIG-{k}", "regulation_scope",
-                               f"{SCOPE_PREFIX}{reg_ref[sig['regulation']]} applies to {k} (synthetic)",
+                               SCOPE_TAG.format(reg_id[sig["regulation"]])
+                               + f"{reg_ref[sig['regulation']]} applies to {k} (synthetic)",
                                "VERIFIED"), sig_ev]
         ris = rhe.weighted(rhe.RIS_W, sig["ris"])
         _insert(con, "entity_regulatory_exposure", {
