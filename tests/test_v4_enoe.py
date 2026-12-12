@@ -914,3 +914,70 @@ def test_k2_7_no_allocation_on_infeasible_network(pg_db):
     with pytest.raises(psycopg.Error, match="INFEASIBLE"):
         pg_db.execute(ALLOC, (nid, b, s, CAT))
     pg_db.rollback()
+
+
+# --- Kontrolor v4, kolo 3 -------------------------------------------------------------------------------------
+@pytest.mark.parametrize("score", [59.9999996, 59.99999999999, 59.0000001])
+def test_k3_1_re_just_below_min_never_rounds_up_to_pass(pg_db, score):
+    p = copy.deepcopy(MSO)
+    for l in p["links"]:
+        l["legal_score"] = score
+    out = enoe.run(p)
+    assert out["evaluation"]["status"] == "BLOCK"
+    assert out["evaluation"]["scores"]["RE"] < 60
+    nid = enoe.store(pg_db, p, out)
+    row = pg_db.execute("SELECT status, re_score FROM economic_networks WHERE id = %s", (nid,)).fetchone()
+    assert row["status"] == "BLOCK" and row["re_score"] < 60
+
+
+def test_k3_2_tiny_unconfirmed_share_never_gives_oe_100():
+    p = copy.deepcopy(MSO)
+    p["buyers"][0].pop("max_supplier_share")
+    p["buyers"][0]["min_suppliers"] = 2
+    p["min_lot"] = 1
+    p["demand"][0]["quantity"] = 10 ** 10
+    p["capacity"][2].update(quantity=10 ** 10 - 1)                         # C: C2
+    p["capacity"][3].update(quantity=1, capacity_class="C1", confirmed_by_supplier=False)   # D
+    for c in (p["capacity"][0], p["capacity"][1]):
+        c["quantity"] = 0
+    p["risk_weight"] = 0
+    out = enoe.run(p)
+    assert _alloc(out, "D") == pytest.approx(1)
+    assert out["evaluation"]["scores"]["OE"] < 100
+    assert out["evaluation"]["status"] == "PROPOSED_UNVERIFIED"
+
+
+def test_k3_3_store_keeps_exact_quantities(pg_db):
+    q = 1234567890.123456
+    p = {"name": "big", "synthetic": True, "min_lot": 0,
+         "buyers": [{"id": "B1"}, {"id": "B2"}], "suppliers": [{"id": "S", "risk": "LOW"}],
+         "prices": [{"supplier": "S", "category": "k", "unit_price": 1}],
+         "capacity": [{"supplier": "S", "category": "k", "period": "t", "quantity": 2469135780.246912,
+                       "capacity_class": "C2", "confirmed_by_supplier": True}],
+         "demand": [{"buyer": b, "category": "k", "period": "t", "quantity": q, "status": "CONFIRMED"}
+                    for b in ("B1", "B2")],
+         "links": [{"buyer": b, "supplier": "S", "legal": 1} for b in ("B1", "B2")]}
+    out = enoe.run(p)
+    nid = enoe.store(pg_db, p, out)
+    from decimal import Decimal
+    rows = pg_db.execute("SELECT allocated_quantity FROM network_allocations WHERE network_id = %s", (nid,)).fetchall()
+    assert sorted(r["allocated_quantity"] for r in rows) == sorted(Decimal(repr(a["quantity"])) for a in out["allocations"])
+
+
+def test_k3_4_rounding_gap_reported_as_shortfall():
+    p = {"name": "gap", "synthetic": True, "min_lot": 0, "buyers": [{"id": "B"}],
+         "suppliers": [{"id": "S", "risk": "LOW"}], "prices": [{"supplier": "S", "category": "k", "unit_price": 1}],
+         "capacity": [{"supplier": "S", "category": "k", "period": "t", "quantity": 0.6666665, "capacity_class": "C2",
+                       "confirmed_by_supplier": True}],
+         "demand": [{"buyer": "B", "category": "k", "period": "t", "quantity": 0.6666665, "status": "CONFIRMED"}],
+         "links": [{"buyer": "B", "supplier": "S", "legal": 1}]}
+    out = enoe.run(p)
+    assert out["shortfall"] == {"B|k|t": pytest.approx(5e-7)}
+    assert out["evaluation"]["status"] == "PROPOSED_UNVERIFIED"
+
+
+def test_k3_5_pair_guard_error_names_its_table(pg_db):
+    _stored(pg_db, MSO)
+    with pytest.raises(psycopg.Error, match="network_pair_guard"):
+        pg_db.execute("DELETE FROM network_pair_guard")
+    pg_db.rollback()

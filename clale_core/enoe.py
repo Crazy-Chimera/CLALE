@@ -370,12 +370,25 @@ def solve(p: dict, include=("CONFIRMED",)) -> dict:
     allocs = []
     for (i, j, k, t), v in sorted(x.items()):
         # zaokrouhlení dolů na 6 desetin: výsledek nikdy nepřekročí kapacitu (round() by mohl zaokrouhlit nahoru)
-        q = math.floor(v.solution_value() * 1e6 + 1e-9) / 1e6
+        # +1e-3 v měřítku 1e6 = 1e-9 absolutně: tolerance solveru (11,9999999999 je 12), ne zaokrouhlení nahoru
+        q = math.floor(v.solution_value() * 1e6 + 1e-3) / 1e6
         q = min(q, math.floor(cap[(j, k, t)] * 1e6) / 1e6)
         if q > EPS:
             allocs.append({"buyer": i, "supplier": j, "category": k, "period": t, "quantity": q,
                            "unit_cost": unit_cost(i, j, k), "estimated_cost": round(q * unit_cost(i, j, k), 6),
                            "risk_score": risk[j], "capacity_class": cap_class[(j, k, t)]})
+    # pojistka: součet za dodavatele, kategorii a období nikdy nad C_jkt (přesně v Decimal); přebytek
+    # z tolerance solveru se ubere z největší alokace a mezera se pak ohlásí jako shortfall
+    by_cap = defaultdict(list)
+    for a in allocs:
+        by_cap[(a["supplier"], a["category"], a["period"])].append(a)
+    for key, rows in by_cap.items():
+        excess = sum(Decimal(repr(a["quantity"])) for a in rows) - Decimal(repr(math.floor(cap[key] * 1e6) / 1e6))
+        if excess > 0:
+            big = max(rows, key=lambda a: (a["quantity"], a["buyer"]))
+            big["quantity"] = float(Decimal(repr(big["quantity"])) - excess)
+            big["estimated_cost"] = round(big["quantity"] * big["unit_cost"], 6)
+    allocs = [a for a in allocs if a["quantity"] > EPS]
     active = sorted([list(pk) for pk, v in y.items() if v.solution_value() > 0.5])
     projects = sorted([{"supplier": j, "project": pid} for (j, pid), v in z.items() if v.solution_value() > 0.5],
                       key=lambda d: (d["project"], d["supplier"]))
@@ -391,6 +404,16 @@ def solve(p: dict, include=("CONFIRMED",)) -> dict:
     costs = {k: round(v, 6) for k, v in costs.items()}
     shortfall = {f"{i}|{k}|{t}": round(u.solution_value(), 6) for (i, k, t), u in sorted(short.items())
                  if u.solution_value() > EPS}
+    # zaokrouhlení dolů může dodávku snížit pod poptávku; mezera se hlásí, ne mlčky ztrácí
+    got = defaultdict(Decimal)
+    for a in allocs:
+        got[(a["buyer"], a["category"], a["period"])] += Decimal(repr(a["quantity"]))
+    for (i, k, t), dem in sorted(D.items()):
+        gap = Decimal(repr(dem)) - got[(i, k, t)] - Decimal(repr(round(short[(i, k, t)].solution_value(), 6)
+                                                                if (i, k, t) in short else 0.0))
+        if gap > 0:
+            key = f"{i}|{k}|{t}"
+            shortfall[key] = float(Decimal(repr(shortfall.get(key, 0.0))) + gap)
     res = {**base, "status": "OPTIMAL" if status == pywraplp.Solver.OPTIMAL else "FEASIBLE",
            "objective": round(solver.Objective().Value(), 6), "costs": costs,
            "allocations": allocs, "active_links": active, "projects": projects, "shortfall": shortfall,
@@ -447,18 +470,27 @@ def evaluate(p: dict, res: dict, re_min: float = RE_MIN) -> dict:
     conf = [float(link[pk].get("confidence", 50.0)) for pk in active]
     c2_q = sum(a["quantity"] for a in allocs if a["capacity_class"] == "C2")
     financing = p.get("financing_available")
+    # RE a OE se zaokrouhlují dolů (konzervativně): 59,9999996 nesmí po zaokrouhlení projít jako 60
+    # a síť s jedinou nepotvrzenou jednotkou nesmí mít OE = 100. Stav se rozhoduje z nezaokrouhlených hodnot.
+    re_raw = min(legal_scores) if legal_scores else 100.0
+    all_c2 = total_q > 0 and all(a["capacity_class"] == "C2" for a in allocs)
+    oe_raw = 100.0 if all_c2 else min(100.0 * c2_q / total_q if total_q > 0 else 0.0, 99.999999)
+
+    def down(x):
+        return math.floor(x * 1e6) / 1e6
+
     scores = {
         "EE": round(max(0.0, min(100.0, 100.0 * value / gross)) if gross > 0 else 0.0, 6),
         # RE: nejslabší aktivní vztah (právní přípustnost se nesčítá, rozhoduje nejhorší článek)
-        "RE": round(min(legal_scores) if legal_scores else 100.0, 6),
+        "RE": down(re_raw),
         "FE": round(100.0 if financing is None or c_impl <= 0 else min(100.0, 100.0 * float(financing) / c_impl), 6),
-        "OE": round(100.0 * c2_q / total_q if total_q > 0 else 0.0, 6),
+        "OE": 100.0 if all_c2 else min(down(oe_raw), 99.999999),
         "IE": round(sum(conf) / len(conf) if conf else 0.0, 6),
     }
     m = most_equilibrium(scores, re_min)
-    if m["blocked"]:
+    if m["blocked"] or re_raw < re_min:
         status = "BLOCK"
-    elif res["label"] != "CONFIRMED_DEMAND" or scores["OE"] < 100.0 or res.get("shortfall"):
+    elif res["label"] != "CONFIRMED_DEMAND" or not all_c2 or res.get("shortfall"):
         status = "PROPOSED_UNVERIFIED"
     else:
         status = "PROPOSED"
@@ -496,14 +528,24 @@ def _uid(*parts) -> uuid.UUID:
     return uuid.uuid5(NS, json.dumps([str(x) for x in parts], ensure_ascii=False))
 
 
+def _dec(x):
+    """Číslo do NUMERIC přesně (float8 by PostgreSQL zaokrouhlil na 15 platných číslic)."""
+    if x is None or isinstance(x, (bool, str)):
+        return x
+    return Decimal(repr(float(x)))
+
+
 def store(con, p: dict, out: dict) -> uuid.UUID:
     """Zapíše síť do tabulek z migrace 002. Stejný vstup = stejná ID, opakovaný běh nic nezdvojí."""
+    def ex(sql, params):
+        return con.execute(sql, tuple(_dec(v) if isinstance(v, float) else v for v in params))
+
     h = out["input_sha256"]
     ev = out["evaluation"]
     nid = _uid("network", h, ",".join(out["included_demand"]), ev["re_min"])
     sc = ev["scores"] or {}
     ins = "ON CONFLICT (id) DO NOTHING"
-    con.execute(
+    ex(
         "INSERT INTO economic_networks (id, network_name, region, sector, status, label, total_demand, "
         "estimated_value, phi_value, equilibrium_score, ee_score, re_score, fe_score, oe_score, ie_score, re_min, "
         f"sdi, synthetic, input_sha256, model_version, included_demand) VALUES ({','.join(['%s'] * 21)}) {ins}",
@@ -520,10 +562,10 @@ def store(con, p: dict, out: dict) -> uuid.UUID:
     for ext in sorted(roles):
         node[ext] = _uid("node", nid, ext)
         r = sorted(roles[ext])
-        con.execute(f"INSERT INTO network_nodes (id, network_id, external_ref, node_type, roles, evidence_status) "
+        ex(f"INSERT INTO network_nodes (id, network_id, external_ref, node_type, roles, evidence_status) "
                     f"VALUES (%s,%s,%s,%s,%s,%s) {ins}", (node[ext], nid, ext, r[0], r, "UNVERIFIED"))
     for l in sorted(p["links"], key=lambda l: (l["buyer"], l["supplier"])):
-        con.execute(
+        ex(
             "INSERT INTO network_edges (id, network_id, source_node, target_node, relationship_type, estimated_value, "
             "confidence_score, legal_status, evidence_status, source, valid_from) "
             f"VALUES (%s,%s,%s,%s,'SUPPLIES',NULL,%s,%s,%s,%s,%s) {ins}",
@@ -532,18 +574,18 @@ def store(con, p: dict, out: dict) -> uuid.UUID:
              l.get("evidence_status", "UNVERIFIED"), l.get("source", "scenario:" + h[:12]),
              p.get("valid_from", "2026-01-01T00:00:00+00:00")))
     for d in p["demand"]:
-        con.execute(f"INSERT INTO network_demands (id, network_id, buyer_id, technology_category, demand_quantity, "
+        ex(f"INSERT INTO network_demands (id, network_id, buyer_id, technology_category, demand_quantity, "
                     f"demand_status, time_period) VALUES (%s,%s,%s,%s,%s,%s,%s) {ins}",
                     (_uid("demand", nid, d["buyer"], d["category"], d["period"], d["status"]), nid, node[d["buyer"]],
                      d["category"], float(d["quantity"]), d["status"], d["period"]))
     for c in p["capacity"]:
-        con.execute(f"INSERT INTO network_capacities (id, network_id, supplier_id, product_category, time_period, "
+        ex(f"INSERT INTO network_capacities (id, network_id, supplier_id, product_category, time_period, "
                     f"capacity, capacity_class, confirmed_by_supplier) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) {ins}",
                     (_uid("cap", nid, c["supplier"], c["category"], c["period"]), nid, node[c["supplier"]],
                      c["category"], c["period"], float(c["quantity"]), c.get("capacity_class", "C0"),
                      bool(c.get("confirmed_by_supplier"))))
     for a in out["allocations"]:
-        con.execute(f"INSERT INTO network_allocations (id, network_id, buyer_id, supplier_id, product_category, "
+        ex(f"INSERT INTO network_allocations (id, network_id, buyer_id, supplier_id, product_category, "
                     f"time_period, allocated_quantity, estimated_cost, risk_score) "
                     f"VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) {ins}",
                     (_uid("alloc", nid, a["buyer"], a["supplier"], a["category"], a["period"]), nid, node[a["buyer"]],

@@ -316,8 +316,16 @@ CREATE TRIGGER network_capacity_usage_guard BEFORE INSERT OR UPDATE OR DELETE ON
     FOR EACH ROW EXECUTE FUNCTION usage_only_from_trigger();
 CREATE TRIGGER network_capacity_usage_no_truncate BEFORE TRUNCATE ON network_capacity_usage
     FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+CREATE FUNCTION pair_guard_only_from_trigger() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF pg_trigger_depth() < 2 THEN
+        RAISE EXCEPTION 'network_pair_guard is maintained by triggers only';
+    END IF;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END $$;
 CREATE TRIGGER network_pair_guard_guard BEFORE INSERT OR UPDATE OR DELETE ON network_pair_guard
-    FOR EACH ROW EXECUTE FUNCTION usage_only_from_trigger();
+    FOR EACH ROW EXECUTE FUNCTION pair_guard_only_from_trigger();
 
 CREATE FUNCTION capacity_usage_init() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
