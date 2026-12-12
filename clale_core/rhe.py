@@ -2,6 +2,7 @@
 
 Všechny dílčí signály jsou na škále 0–100. Váhy jsou ze specifikace RHE 1.0 a každá sada dává součet 1.
 """
+import math
 from dataclasses import dataclass
 
 RIS_W = {"legal_relevance": 0.25, "sector_match": 0.20, "activity_match": 0.20, "size_match": 0.15,
@@ -54,8 +55,8 @@ def rs_class(regulation_adopted: bool, scope_identified: bool, entity_likely: bo
 
 # --- RHE-05 Future Demand -----------------------------------------------------------------
 def horizon_bucket(months: float) -> str | None:
-    if months < 0:
-        raise ValueError("months must be >= 0")
+    if not months >= 0:  # záporné číslo i NaN
+        raise ValueError(f"months={months} must be a number >= 0")
     for limit, name in HORIZONS_M:
         if months <= limit:
             return name
@@ -97,8 +98,8 @@ VERIFIED_CAPACITY_CLASSES = ("C2",)
 # --- RHE-08 Economic Gap ------------------------------------------------------------------
 def egi(predicted_demand: float, capacities: list[tuple[str, float]]) -> float:
     """EGI na škále 0–100 = 100 · max(0, D − S) / max(D, 1), S = jen ověřená kapacita (C2) [GUESS v2]."""
-    if predicted_demand < 0 or any(c < 0 for _, c in capacities):
-        raise ValueError("demand and capacities must be >= 0")
+    if not 0 <= predicted_demand < math.inf or not all(0 <= c < math.inf for _, c in capacities):
+        raise ValueError("demand and capacities must be finite numbers >= 0")
     s = sum(c for cls, c in capacities if cls in VERIFIED_CAPACITY_CLASSES)
     return 100 * max(0.0, predicted_demand - s) / max(predicted_demand, 1.0)
 

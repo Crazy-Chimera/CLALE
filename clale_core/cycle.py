@@ -10,6 +10,7 @@ import os
 from collections import defaultdict
 
 from . import db, rhe
+from .schema import SCOPE_CLAIM
 from .labels import INFERRED, PREDICTED, UNKNOWN, VERIFIED
 from .resolution import resolve
 from .scoring import ALL_FEATURES, profile
@@ -29,6 +30,7 @@ def load_world(input_dir: str) -> dict:
 def research_hacker_cycle(con, world: dict) -> dict[str, list[dict]]:
     src = world["source"]
     base = {k: src[k] for k in ("source_id", "source_url", "retrieved_at", "published_at", "license_status")}
+    base["valid_from"] = src["published_at"]  # platnost záznamu (u vazeb RHE-09 povinná)
 
     def prov(raw) -> dict:
         return {**base, "raw_record_hash": _hash(raw), "verification_status": "SYNTHETIC"}
@@ -63,7 +65,8 @@ def research_hacker_cycle(con, world: dict) -> dict[str, list[dict]]:
         for f in ALL_FEATURES:
             v = e.get(f)
             db.put(con, "entity_fundamentals", f"{k}:{f}", prov(e), entity_key=k, metric=f, value=v,
-                   label=UNKNOWN if v is None else INFERRED, evidence_key=f"EV-{k}")
+                   label=UNKNOWN if v is None else (PREDICTED if f.startswith("uci_") else INFERRED),
+                   evidence_key=f"EV-{k}")
     resolution_rows = [{"a": a, "b": b, "ems": round(m.ems, 2), "decision": m.decision,
                         "conflicts": ",".join(m.conflicts)} for a, b, m in pairs]
 
@@ -90,11 +93,17 @@ def research_hacker_cycle(con, world: dict) -> dict[str, list[dict]]:
         sig = world["buyer_signals"][k]
         values = {f: e.get(f) for f in ALL_FEATURES}
         prof = profile(values, e["n_sources"], e["recency"], e["reliability"], e["consistent"])
+        # chybějící EPI se neodhaduje: do OPS jde konzervativně 0 a v mapě má štítek UNKNOWN
         ev = f"EV-{k}"
         # RHE-04
         ris = rhe.weighted(rhe.RIS_W, sig["ris"])
         rs = rhe.rs_class(**sig["rs_flags"])
-        scope_ev = ev if rs in ("RS4", "RS5") else None
+        scope_ev = None
+        if sig["rs_flags"]["scope_evidence"]:
+            # vlastní důkaz působnosti předpisu, ne obecný záznam o firmě
+            scope_ev = f"EV-SCOPE-{k}-{sig['regulation']}"
+            db.put(con, "evidence_records", scope_ev, prov(sig["rs_flags"]), entity_key=k,
+                   claim=f"{SCOPE_CLAIM} {sig['regulation']} applies to {k} (synthetic)")
         db.put(con, "entity_regulatory_exposure", f"{k}:{sig['regulation']}", prov(sig), entity_key=k,
                regulation_key=sig["regulation"], ris=ris, rs_class=rs, scope_evidence_key=scope_ev,
                label=VERIFIED if rs in ("RS4", "RS5") else INFERRED)
@@ -131,7 +140,8 @@ def research_hacker_cycle(con, world: dict) -> dict[str, list[dict]]:
         company_rows.append({"entity": k, "region": e["region"], "_scores": {
             "FDI": dp.fdi, "EPI": prof["EPI"] if prof["EPI"] is not None else 0.0, "RIS": ris, "SNS": sns,
             "PFS": best_pfs, "OPC": prof["OPC"]}, "_most": sig["most"], "category": sig["category"],
-            "horizon": dp.horizon, "DAI": round(prof["DAI"], 2)})
+            "horizon": dp.horizon, "DAI": round(prof["DAI"], 2),
+            "EPI_label": UNKNOWN if prof["EPI"] is None else INFERRED})
 
     # RHE-08: mezery podle kategorie × regionu × horizontu
     gap_rows = []
@@ -159,43 +169,52 @@ def research_hacker_cycle(con, world: dict) -> dict[str, list[dict]]:
             db.put(con, "opportunity_scores", f"OP-{c['entity']}:{comp}", prov(sc),
                    opportunity_key=f"OP-{c['entity']}", component=comp, value=v)
         opp_rows.append({"entity": c["entity"], "region": c["region"], "OPS": round(o, 2), "gate": gate.status,
-                         "failed_checks": ",".join(gate.failed), "DAI": c["DAI"],
+                         "failed_checks": ",".join(gate.failed), "DAI": c["DAI"], "EPI_label": c["EPI_label"],
                          **{k: round(v, 2) for k, v in sc.items()}})
     con.commit()
+    # právní STOP příležitost z mapy vyřadí (invariant 5); zůstane jen v auditu
     ranked = sorted((r for r in opp_rows if r["gate"] != "STOP"), key=lambda r: (-r["OPS"], r["entity"]))
     stopped = sorted((r for r in opp_rows if r["gate"] == "STOP"), key=lambda r: r["entity"])
-    return {
-        "company_opportunity_map": ranked + stopped,
+    radars = {
+        "company_opportunity_map": ranked,
         "regulatory_exposure_radar": reg_rows,
         "future_demand_radar": demand_rows,
         "product_opportunity_finder": product_rows,
         "supplier_capacity_map": supplier_rows,
         "economic_gap_radar": sorted(gap_rows, key=lambda r: (-r["EGI"], r["category"], r["region"], r["horizon"])),
         "synergy_network_map": network_rows,
-        "entity_resolution_audit": resolution_rows,
     }
+    audit = {"entity_resolution_audit": resolution_rows, "stopped_opportunities": stopped}
+    return {"radars": radars, "audit": audit}
 
 
-def write_reports(out_dir: str, reports: dict[str, list[dict]]) -> None:
-    os.makedirs(out_dir, exist_ok=True)
-    for name, rows in reports.items():
-        with open(os.path.join(out_dir, f"{name}.csv"), "w", newline="", encoding="utf-8") as f:
-            if not rows:
-                continue
-            w = csv.DictWriter(f, fieldnames=list(rows[0]))
-            w.writeheader()
-            w.writerows(rows)
+def _write_csv(path: str, rows: list[dict]) -> None:
+    if not rows:  # prázdný výstup se nezapisuje, aby nevznikl soubor bez hlavičky
+        return
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+
+def write_reports(out_dir: str, reports: dict) -> None:
+    """7 radarů do out_dir, auditní výstupy do out_dir/audit/."""
+    os.makedirs(os.path.join(out_dir, "audit"), exist_ok=True)
+    for name, rows in reports["radars"].items():
+        _write_csv(os.path.join(out_dir, f"{name}.csv"), rows)
+    for name, rows in reports["audit"].items():
+        _write_csv(os.path.join(out_dir, "audit", f"{name}.csv"), rows)
 
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", required=True)
     ap.add_argument("--input", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", default="radary", help="složka pro 7 radarů (výchozí: radary/)")
     a = ap.parse_args(argv)
     reports = research_hacker_cycle(db.connect(a.db), load_world(a.input))
     write_reports(a.out, reports)
-    print(f"{len(reports)} radarů -> {a.out}")
+    print(f"{len(reports['radars'])} radarů -> {a.out}, audit -> {os.path.join(a.out, 'audit')}")
 
 
 if __name__ == "__main__":

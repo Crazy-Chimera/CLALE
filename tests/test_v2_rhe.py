@@ -129,12 +129,12 @@ def test_legal_stop_beats_any_ops():
     assert rhe.most_gate(dict(checks, economic=False)).status == "REVIEW"
 
 
-def test_stopped_opportunities_rank_after_all_others(tmp_path):
+def test_stopped_opportunities_are_removed_from_map(tmp_path):
+    """Invariant 5: právní STOP příležitost z mapy vyřadí; zůstane jen v auditu."""
     _, reports, _ = run(tmp_path)
-    gates = [r["gate"] for r in reports["company_opportunity_map"]]
-    assert "STOP" in gates
-    first_stop = gates.index("STOP")
-    assert all(g == "STOP" for g in gates[first_stop:])
+    assert all(r["gate"] != "STOP" for r in reports["radars"]["company_opportunity_map"])
+    stopped = reports["audit"]["stopped_opportunities"]
+    assert stopped and all(r["gate"] == "STOP" for r in stopped)
 
 
 def test_record_without_provenance_rejected(tmp_path):
@@ -147,7 +147,7 @@ def test_record_without_provenance_rejected(tmp_path):
 
 def test_scores_in_range(tmp_path):
     _, reports, _ = run(tmp_path)
-    for r in reports["company_opportunity_map"]:
+    for r in reports["radars"]["company_opportunity_map"]:
         for k in ("OPS", "FDI", "EPI", "RIS", "SNS", "PFS", "OPC", "EGI", "DAI"):
             assert 0 <= r[k] <= 100
     with pytest.raises(ValueError):
@@ -156,15 +156,18 @@ def test_scores_in_range(tmp_path):
 
 def test_seven_radars_plus_audit(tmp_path):
     _, reports, out = run(tmp_path)
-    assert len([k for k in reports if k != "entity_resolution_audit"]) == 7
-    assert all((out / f"{k}.csv").stat().st_size > 0 for k in reports)
+    assert len(reports["radars"]) == 7
+    assert sorted(p.name for p in out.glob("*.csv")) == sorted(f"{k}.csv" for k in reports["radars"])
+    assert (out / "audit" / "entity_resolution_audit.csv").stat().st_size > 0
 
 
 def test_deterministic(tmp_path):
     _, _, a = run(tmp_path, "a")
     _, _, b = run(tmp_path, "b")
-    for f in sorted(a.iterdir()):
-        assert f.read_bytes() == (b / f.name).read_bytes()
+    files = sorted(p.relative_to(a) for p in a.rglob("*.csv"))
+    assert len(files) >= 8
+    for f in files:
+        assert (a / f).read_bytes() == (b / f).read_bytes()
 
 
 def test_history_and_immutability(tmp_path):
