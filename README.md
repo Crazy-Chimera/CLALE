@@ -153,3 +153,11 @@ automaticky jako EAC; peněžní platby, převody a smluvní nároky zůstávaj�
 Neprovádí automatické oslovení, smlouvy ani financování a regulatorní nepřípustnost blokuje EAP/EOP.
 Migrace `006_evo.sql` ukládá latentní signály, poptávku, nabídku, komplementaritu, kandidátní síťové varianty,
 predikce aktivace, priority, hodnotové snapshoty, rozhodnutí EVO, orchestrační události a RISE 6.0 záznamy.
+
+## IZO Source Format
+
+`clale_core.source_format.IzoCodeProcessor` poskytuje lokální kontrolu konzistence generovaného kódu:
+extrakci typu, architektury, bezpečnosti a stylu, Jaccardovo κ, klasifikaci E_T/E_A/E_S/E_C,
+omezené bezpečné substituce, integritu a JSON/hash auditního záznamu. Neodesílá na blockchain,
+neprovádí neviditelnou instalaci ani automatickou externí akci. `.github/copilot-instructions.md`
+nastavuje stejné pravidlo jako výchozí režim při práci s repozitářem.
