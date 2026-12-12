@@ -205,7 +205,9 @@ def simulate(pilot: dict, case: dict) -> dict:
     if not sent:
         return dict(res, path=path, stopped_before="CONTACTED", reason="no message sent by a human")
     go("CONTACTED")
-    if not any(e.get("response") == "INTERESTED" for e in case["engagement"]):
+    sent_to = {e["participant"] for e in sent}
+    if not any(e.get("response") == "INTERESTED" and e.get("response_reference") and e["participant"] in sent_to
+               for e in case["engagement"]):
         return dict(res, path=path, stopped_before="INTERESTED", reason="no interested response")
     go("INTERESTED")
     if not any(p["confirmed"] for p in parts):
@@ -264,7 +266,7 @@ def kpi(results: list[dict]) -> dict:
     confirmed = sum(reached(r, "PARTICIPATION_CONFIRMED") for r in results)
     structured = sum(reached(r, "STRUCTURED") for r in results)
     active = sum(reached(r, "ACTIVE") for r in results)
-    verified = sum(1 for r in results if r.get("outcome"))
+    verified = sum(1 for r in results if (r.get("outcome") or {}).get("verification_status") == "VERIFIED")
     pris = [v for r in results for v in r.get("PRI", {}).values()]
     return {"OVI": round(sum(r["OVI"] for r in results) / n, 6) if n else None,
             "PRI": round(sum(pris) / len(pris), 6) if pris else None,
@@ -370,7 +372,11 @@ def store(con, pilot: dict, out: dict, actor: str = "clale-enap (SYNTHETIC pilot
         if "CONTACTED" in path:
             # syntetické záznamy o odeslání člověkem: v pilotu nikdo nic neodeslal (odkaz synthetic:…)
             # záznam o odeslání zapisuje ten člověk, který zprávu poslal (actor = sent_by), nikdy kód
+            sent_to = set()
             for e in case["engagement"]:
+                if not (e.get("sent_by_human") and e.get("communication_reference")):
+                    continue              # bez údajů o odeslání se nic nezapisuje
+                sent_to.add(e["participant"])
                 _actor(con, e["sent_by_human"], "message sent by a human (SYNTHETIC record)")
                 con.execute("INSERT INTO engagement_events (activation_case_id, participant_id, event_type, sent_by, "
                             "communication_reference) VALUES (%s,%s,'SENT_BY_HUMAN',%s,%s)",
@@ -378,6 +384,8 @@ def store(con, pilot: dict, out: dict, actor: str = "clale-enap (SYNTHETIC pilot
             go("CONTACTED", "messages sent by a human (SYNTHETIC record)")
         if "INTERESTED" in path:
             for e in case["engagement"]:
+                if e["participant"] not in sent_to or not (e.get("response") and e.get("response_reference")):
+                    continue              # odpověď jen od toho, komu člověk zprávu poslal, a jen s odkazem
                 con.execute("INSERT INTO engagement_events (activation_case_id, participant_id, event_type, "
                             "response_status, communication_reference) VALUES (%s,%s,'RESPONSE_RECORDED',%s,%s)",
                             (cid, pid[e["participant"]], e["response"], e["response_reference"]))

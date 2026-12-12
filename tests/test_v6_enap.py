@@ -340,6 +340,7 @@ def test_inv17_contribution_evidence_only_allowed_format(stored, ref):
 
 def test_inv18_one_credit_per_type_and_sum_not_above_eav(stored):
     con, ids = stored
+    _actor(con)
     c = _contribution(con, ids)
     _try(con, CREDIT, (c["id"], "EAC-P", 1, "PROVISIONAL"), match="duplicate key")
     _try(con, """INSERT INTO outcome_contributions (activation_case_id, economic_outcome_id, participant_id,
@@ -381,6 +382,7 @@ def test_inv18_credit_chain_p_then_v_then_s(stored):
 
 def test_inv18_unverified_contribution_gives_no_credit(stored):
     con, ids = stored
+    _actor(con)
     c = _contribution(con, ids)
     kid = con.execute("""INSERT INTO outcome_contributions (activation_case_id, economic_outcome_id, participant_id,
         contribution_type, marginal_contribution, evidenced_impact, responsibility_risk, evidence_quality,
@@ -393,6 +395,7 @@ def test_inv18_unverified_contribution_gives_no_credit(stored):
 
 def test_settlement_only_for_eac_v_and_has_no_amount(stored):
     con, ids = stored
+    _actor(con)
     k = con.execute("SELECT id FROM enap_credits WHERE credit_type = 'EAC-P' LIMIT 1").fetchone()
     _try(con, """INSERT INTO settlement_records (credit_id, settlement_type, settlement_reference, settlement_status)
         VALUES (%s, 'INTERNAL_RECORD', 'doc:s', 'PENDING')""", (k["id"],), match="only an EAC-V")
@@ -613,8 +616,8 @@ def test_k6_5_race_contributions_over_eav(pg_db, isolation):
                          " = %s", (o["id"],)).fetchone()["s"]
     room = o["eav"] - used
     amount = room * 3 / 4                 # každý zvlášť se vejde, oba dohromady ne
-    a = [(CONTRIB, (cid, o["id"], amount, cid, "M02"))]
-    b = [(CONTRIB, (cid, o["id"], amount, cid, "M03"))]
+    a = [ACT, (CONTRIB, (cid, o["id"], amount, cid, "M02"))]
+    b = [ACT, (CONTRIB, (cid, o["id"], amount, cid, "M03"))]
     errors = _race_tx(pg_db.info.dsn, isolation, a, b)
     pg_db.rollback()
     assert len(errors) == 1, errors
@@ -633,12 +636,14 @@ def test_k6_5_race_credits_within_eav(pg_db, isolation):
                          " = %s", (o["id"],)).fetchone()["s"]
     room = o["eav"] - used
     kids = []
+    _actor(pg_db)
     for ref in ("M02", "M03"):
         kids.append(pg_db.execute(CONTRIB + " RETURNING id", (cid, o["id"], room / 2, cid, ref)).fetchone()["id"])
     pg_db.commit()
     credit = """INSERT INTO enap_credits (contribution_id, credit_type, credit_amount, credit_status,
         methodology_version) VALUES (%s, 'EAC-P', %s, 'PROVISIONAL', 'm')"""
-    errors = _race_tx(pg_db.info.dsn, isolation, [(credit, (kids[0], room / 2))], [(credit, (kids[1], room / 2))])
+    errors = _race_tx(pg_db.info.dsn, isolation, [ACT, (credit, (kids[0], room / 2))],
+                      [ACT, (credit, (kids[1], room / 2))])
     pg_db.rollback()
     for t in ("EAC-P", "EAC-V", "EAC-S"):
         s = pg_db.execute("""SELECT COALESCE(sum(k.credit_amount), 0) s FROM enap_credits k
@@ -895,3 +900,106 @@ def test_k6b_d4_response_needs_a_sent_message(pg_db):
         communication_reference) VALUES (%s, %s, 'RESPONSE_RECORDED', 'INTERESTED', 'doc:reply')""", (cid, pid),
          match="needs a message sent by a human")
     pg_db.rollback()
+
+
+# --- Kontrolor v6, kolo 3 (N1–N5) a revize PR 7 ---------------------------------------------------------------
+def test_k6c_n1_setval_cannot_reorder_aag(stored):
+    con, ids = stored
+    cid = ids["CASE-2"]
+    _case2_ready(con, cid)
+    _actor(con)
+    con.execute("SELECT setval(pg_get_serial_sequence('enap_approvals', 'seq'), 1000000)")
+    con.execute("""INSERT INTO enap_approvals (activation_case_id, approval_type, status, checks, methodology_version)
+        VALUES (%s, 'AAG', 'PASS', %s, 'm')""", (cid, json.dumps(AAG_ALL)))
+    con.execute("SELECT setval(pg_get_serial_sequence('enap_approvals', 'seq'), 10)")
+    con.execute(BLOCK_AAG, (cid, json.dumps(dict(AAG_ALL, regulatory=False))))
+    _try(con, "UPDATE activation_cases SET status = 'ACTIVE' WHERE id = %s", (cid,), match="latest AAG is BLOCKED")
+    con.rollback()
+
+
+@pytest.mark.parametrize("variant", ["savings\t", "savings ", "Savings.", "sav ings", "SAVINGS"])
+def test_k6c_n2_outcome_type_normalised(pg_db, variant):
+    p = _unverified_pilot()
+    ids = enap.store(pg_db, p, enap.run(p))
+    cid = ids["CASE-1"]
+    _actor(pg_db)
+    ins = """INSERT INTO economic_outcomes (activation_case_id, outcome_type, realized_value, counterfactual_value,
+        incremental_cost, currency, unit, valuation_method, methodology_version, verification_status, verified_by,
+        verification_reference, verified_at) VALUES (%s, %s, 10, 1, 1, 'EUR', 'EUR', 'm', 'm',
+        'VERIFIED', 'V', 'doc:v', NOW())"""
+    pg_db.execute(ins, (cid, "savings"))
+    _try(pg_db, ins, (cid, variant), match="economic_outcomes_one_verified")
+    pg_db.rollback()
+
+
+def test_k6c_n3_later_failed_settlement_blocks_eac_s(stored):
+    con, ids = stored
+    cid = ids["CASE-1"]
+    o = _outcome(con, ids)
+    used = con.execute("SELECT sum(measured_contribution) s FROM outcome_contributions WHERE economic_outcome_id"
+                       " = %s", (o["id"],)).fetchone()["s"]
+    _actor(con)
+    kid = con.execute(CONTRIB + " RETURNING id", (cid, o["id"], (o["eav"] - used) / 2, cid, "M02")).fetchone()["id"]
+    ins = """INSERT INTO enap_credits (contribution_id, credit_type, credit_amount, credit_status, methodology_version)
+        VALUES (%s, %s, 1, %s, 'm') RETURNING id"""
+    con.execute(ins, (kid, "EAC-P", "PROVISIONAL"))
+    v = con.execute(ins, (kid, "EAC-V", "VERIFIED")).fetchone()["id"]
+    for st in ("COMPLETED", "FAILED"):
+        con.execute("""INSERT INTO settlement_records (credit_id, settlement_type, settlement_reference,
+            settlement_status, settled_at) VALUES (%s, 'INTERNAL_RECORD', 'doc:s', %s, NOW())""", (v, st))
+    _try(con, ins, (kid, "EAC-S", "SETTLED"), match="completed settlement")
+    con.rollback()
+
+
+def test_k6c_n4_audit_times_set_by_server(stored):
+    con, ids = stored
+    cid = ids["CASE-1"]
+    o = _outcome(con, ids)
+    used = con.execute("SELECT sum(measured_contribution) s FROM outcome_contributions WHERE economic_outcome_id"
+                       " = %s", (o["id"],)).fetchone()["s"]
+    _actor(con)
+    kid = con.execute(CONTRIB + " RETURNING id, recorded_at",
+                      (cid, o["id"], (o["eav"] - used) / 2, cid, "M02")).fetchone()
+    k = con.execute("""INSERT INTO enap_credits (contribution_id, credit_type, credit_amount, credit_status,
+        methodology_version, issued_at) VALUES (%s, 'EAC-P', 1, 'PROVISIONAL', 'm', '1999-01-01')
+        RETURNING issued_at""", (kid["id"],)).fetchone()
+    f = con.execute("""INSERT INTO activation_frictions (friction_code, activation_case_id, friction_type,
+        friction_cost, removal_cost, currency, status, recorded_at) SELECT 'FRICTION-2027-0000BEEF', %s,
+        friction_type, 1, 1, 'EUR', status, '1999-01-01' FROM activation_frictions WHERE activation_case_id = %s
+        LIMIT 1 RETURNING recorded_at""", (cid, cid)).fetchone()
+    assert k["issued_at"].year > 1999 and f["recorded_at"].year > 1999
+    con.rollback()
+
+
+@pytest.mark.parametrize("sql", [
+    """INSERT INTO enap_approvals (activation_case_id, approval_type, status, evidence_reference,
+        methodology_version) VALUES (%(cid)s, 'VERIFICATION', 'APPROVED', 'doc:v', 'm')""",
+    """INSERT INTO contractual_records (activation_case_id, contract_type, parties, subject,
+        document_reference, contract_status, jurisdiction) VALUES (%(cid)s, 'NDA', '{X1}', 's', 'doc:c', 'DRAFT', 'CZ')"""])
+def test_k6c_n5_writes_need_an_actor(stored, sql):
+    con, ids = stored
+    con.execute("SELECT set_config('clale.actor', '', true)")
+    _try(con, sql, {"cid": ids["CASE-1"]}, match="clale.actor")
+    con.rollback()
+
+
+def test_pr7_evr_counts_only_verified_outcomes():
+    r = enap.run(_unverified_pilot())
+    assert r["KPI"]["EVR"] == 0.0
+    assert enap.run(PILOT)["KPI"]["EVR"] > 0
+
+
+def test_pr7_store_only_engagement_with_evidence(pg_db):
+    p = copy.deepcopy(PILOT)
+    case = next(c for c in p["cases"] if c["key"] == "CASE-1")
+    case["engagement"][1]["sent_by_human"] = None           # tomu nikdo nic neposlal
+    case["engagement"][2]["response_reference"] = None      # odpověď bez odkazu
+    out = enap.run(p)
+    ids = enap.store(pg_db, p, out)
+    cid = ids["CASE-1"]
+    n = pg_db.execute("""SELECT event_type, count(*) n FROM engagement_events WHERE activation_case_id = %s
+        GROUP BY event_type""", (cid,)).fetchall()
+    counts = {r["event_type"]: r["n"] for r in n}
+    k = len(case["engagement"])
+    assert counts["SENT_BY_HUMAN"] == k - 1 and counts["RESPONSE_RECORDED"] == k - 2
+    assert pg_db.execute("SELECT status FROM activation_cases WHERE id = %s", (cid,)).fetchone()["status"] == "CLOSED"

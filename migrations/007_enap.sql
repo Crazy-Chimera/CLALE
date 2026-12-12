@@ -340,7 +340,8 @@ CREATE TABLE economic_outcomes (
            (has_value(verified_by) AND verification_reference IS NOT NULL AND verified_at IS NOT NULL))
 );
 CREATE UNIQUE INDEX economic_outcomes_one_verified ON economic_outcomes
-    (activation_case_id, lower(btrim(outcome_type))) WHERE verification_status = 'VERIFIED';                    -- stejný výsledek nejde ověřit dvakrát
+    (activation_case_id, regexp_replace(lower(outcome_type), '[^[:alnum:]]', '', 'g'))
+    WHERE verification_status = 'VERIFIED';  -- typ se porovnává bez velikosti písmen, mezer a interpunkce                    -- stejný výsledek nejde ověřit dvakrát
 CREATE TRIGGER economic_outcomes_no_update BEFORE UPDATE OR DELETE ON economic_outcomes
     FOR EACH ROW EXECUTE FUNCTION forbid_change();
 CREATE TRIGGER economic_outcomes_no_truncate BEFORE TRUNCATE ON economic_outcomes
@@ -427,6 +428,7 @@ CREATE TABLE settlement_records (
     settlement_reference TEXT NOT NULL CHECK (is_evidence_ref(settlement_reference)),
     settlement_status TEXT NOT NULL CHECK (settlement_status IN ('PENDING', 'COMPLETED', 'FAILED')),
     settled_at TIMESTAMPTZ,
+    recorded_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     CHECK (settlement_status <> 'COMPLETED' OR settled_at IS NOT NULL)
 );
 CREATE TRIGGER settlement_records_no_update BEFORE UPDATE OR DELETE ON settlement_records
@@ -466,7 +468,7 @@ BEGIN
     -- rozhoduje poslední schválení VERIFICATION (pozdější REFUSED ověření ruší)
     IF NEW.credit_type = 'EAC-V' AND (SELECT a.status FROM enap_approvals a
             WHERE a.activation_case_id = o.activation_case_id AND a.approval_type = 'VERIFICATION'
-            ORDER BY a.seq DESC LIMIT 1) IS DISTINCT FROM 'APPROVED' THEN
+            ORDER BY a.approved_at DESC, a.seq DESC LIMIT 1) IS DISTINCT FROM 'APPROVED' THEN
         RAISE EXCEPTION 'EAC: EAC-V needs an approved verification of the case (latest VERIFICATION)';
     END IF;
     -- kredit jen účastníkovi s potvrzenou účastí
@@ -474,10 +476,12 @@ BEGIN
             AND p.participation_status = 'CONFIRMED') THEN
         RAISE EXCEPTION 'EAC: participant has no confirmed participation';
     END IF;
-    IF NEW.credit_type = 'EAC-S' AND NOT EXISTS (SELECT 1 FROM enap_credits v
-            JOIN settlement_records s ON s.credit_id = v.id AND s.settlement_status = 'COMPLETED'
+    -- rozhoduje poslední záznam o vypořádání EAC-V (pozdější FAILED dřívější COMPLETED ruší)
+    IF NEW.credit_type = 'EAC-S' AND (SELECT s.settlement_status FROM enap_credits v
+            JOIN settlement_records s ON s.credit_id = v.id
             WHERE v.contribution_id = NEW.contribution_id AND v.credit_type = 'EAC-V'
-              AND v.credit_amount = NEW.credit_amount) THEN
+              AND v.credit_amount = NEW.credit_amount
+            ORDER BY s.recorded_at DESC, s.id DESC LIMIT 1) IS DISTINCT FROM 'COMPLETED' THEN
         RAISE EXCEPTION 'EAC: EAC-S needs a completed settlement of the EAC-V credit';
     END IF;
     SELECT COALESCE(sum(k.credit_amount), 0) INTO used FROM enap_credits k
@@ -568,7 +572,7 @@ BEGIN
     IF NEW.status = 'ACTIVE' THEN
         -- inv. 16: poslední AAG = PASS a souhlas všech nezbytných účastníků (zámek řádků proti souběhu)
         SELECT status INTO aag FROM enap_approvals WHERE activation_case_id = NEW.id AND approval_type = 'AAG'
-            ORDER BY seq DESC LIMIT 1;
+            ORDER BY approved_at DESC, seq DESC LIMIT 1;
         IF aag IS DISTINCT FROM 'PASS' THEN
             RAISE EXCEPTION 'ENAP: ACTIVE needs AAG = PASS (latest AAG is %)', COALESCE(aag, 'missing');
         END IF;
@@ -724,3 +728,58 @@ BEGIN
 END $$;
 CREATE TRIGGER settlement_records_synthetic_ref BEFORE INSERT OR UPDATE ON settlement_records
     FOR EACH ROW EXECUTE FUNCTION check_settlement_synthetic_ref();
+
+-- --- Kontrolor v6, kolo 3 a revize PR 7 -----------------------------------------------------------------------
+-- Pořadí schválení se bere podle času serveru (approved_at), ne podle sekvence, kterou jde posunout přes setval.
+-- Všechny ostatní auditní časy nastavuje server.
+CREATE FUNCTION server_time() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+DECLARE col TEXT;
+BEGIN
+    FOREACH col IN ARRAY TG_ARGV LOOP
+        NEW := jsonb_populate_record(NEW, jsonb_build_object(col, clock_timestamp()));
+    END LOOP;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER enap_credits_server_time BEFORE INSERT ON enap_credits
+    FOR EACH ROW EXECUTE FUNCTION server_time('issued_at');
+CREATE TRIGGER outcome_contributions_server_time BEFORE INSERT ON outcome_contributions
+    FOR EACH ROW EXECUTE FUNCTION server_time('recorded_at');
+CREATE TRIGGER contractual_records_server_time BEFORE INSERT ON contractual_records
+    FOR EACH ROW EXECUTE FUNCTION server_time('recorded_at');
+CREATE TRIGGER activation_frictions_server_time BEFORE INSERT ON activation_frictions
+    FOR EACH ROW EXECUTE FUNCTION server_time('recorded_at');
+CREATE FUNCTION server_time_settlement() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.recorded_at := clock_timestamp();
+    IF NEW.settlement_status = 'COMPLETED' THEN
+        NEW.settled_at := clock_timestamp();
+    ELSE
+        NEW.settled_at := NULL;
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER settlement_records_server_time BEFORE INSERT ON settlement_records
+    FOR EACH ROW EXECUTE FUNCTION server_time_settlement();
+
+-- Každý auditně významný zápis musí mít aktéra (clale.actor).
+CREATE FUNCTION require_actor() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM actor_now();
+    RETURN NEW;
+END $$;
+CREATE TRIGGER enap_approvals_actor BEFORE INSERT ON enap_approvals
+    FOR EACH ROW EXECUTE FUNCTION require_actor();
+CREATE TRIGGER economic_outcomes_actor BEFORE INSERT ON economic_outcomes
+    FOR EACH ROW EXECUTE FUNCTION require_actor();
+CREATE TRIGGER outcome_contributions_actor BEFORE INSERT ON outcome_contributions
+    FOR EACH ROW EXECUTE FUNCTION require_actor();
+CREATE TRIGGER enap_credits_actor BEFORE INSERT ON enap_credits
+    FOR EACH ROW EXECUTE FUNCTION require_actor();
+CREATE TRIGGER settlement_records_actor BEFORE INSERT ON settlement_records
+    FOR EACH ROW EXECUTE FUNCTION require_actor();
+CREATE TRIGGER contractual_records_actor BEFORE INSERT ON contractual_records
+    FOR EACH ROW EXECUTE FUNCTION require_actor();
+CREATE TRIGGER engagement_events_actor BEFORE INSERT ON engagement_events
+    FOR EACH ROW EXECUTE FUNCTION require_actor();
+CREATE TRIGGER activation_frictions_actor BEFORE INSERT ON activation_frictions
+    FOR EACH ROW EXECUTE FUNCTION require_actor();
