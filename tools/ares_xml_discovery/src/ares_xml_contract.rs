@@ -1,7 +1,7 @@
 use flate2::read::GzDecoder;
 use quick_xml::{events::{BytesStart, Event}, Reader};
 use serde::Serialize;
-use std::{collections::BTreeMap, env, error::Error, fs::File, io::{BufRead, BufReader, BufWriter, Read, Write}, path::Path};
+use std::{collections::BTreeMap, env, error::Error, fs::File, io::{BufReader, BufWriter, Read, Write}, path::Path};
 use tar::Archive;
 
 #[derive(Default, Serialize)]
@@ -87,19 +87,33 @@ fn extract_xml<R: Read>(input: R) -> Result<Option<ZakladniUdaje>, Box<dyn Error
                     match name.as_str() {
                         "Sidlo" => in_sidlo = true,
                         "Cinnost" => { in_cinnost = true; acc.cinnost.clear(); }
-                        "Rejstrik" => result.rejstrik = text_of(&mut reader, &mut buffer).ok().filter(|v| !v.is_empty()),
-                        "ICO" => result.ico = text_of(&mut reader, &mut buffer).ok().filter(|v| !v.is_empty()),
-                        "Obchodni_firma" | "ObchodniFirma" => result.obchodni_firma = text_of(&mut reader, &mut buffer).ok().filter(|v| !v.is_empty()),
-                        "Pravni_forma" | "PravniForma" => result.pravni_forma = text_of(&mut reader, &mut buffer).ok().filter(|v| !v.is_empty()),
-                        "Datum_zapisu" | "DatumZapisu" => result.datum_zapisu = text_of(&mut reader, &mut buffer).ok().filter(|v| !v.is_empty()),
-                        "Datum_vymazu" | "DatumVymazu" => result.datum_vymazu = text_of(&mut reader, &mut buffer).ok().filter(|v| !v.is_empty()),
                         _ => {}
                     }
                 }
-                if in_sidlo || in_cinnost {
-                    if let Some(v) = attr_text(&event, "value") { acc.sidlo.entry(name.clone()).or_insert(v); }
+                let attribute = if in_sidlo || in_cinnost {
+                    attr_text(&event, "value")
+                } else {
+                    None
+                };
+                let consumes_end = in_zakladni && matches!(name.as_str(),
+                    "Rejstrik" | "ICO" | "Obchodni_firma" | "ObchodniFirma" | "Pravni_forma" |
+                    "PravniForma" | "Datum_zapisu" | "DatumZapisu" | "Datum_vymazu" | "DatumVymazu");
+                if in_zakladni {
+                    match name.as_str() {
+                        "Rejstrik" => result.rejstrik = Some(text_of(&mut reader, &mut buffer)?).filter(|v| !v.is_empty()),
+                        "ICO" => result.ico = Some(text_of(&mut reader, &mut buffer)?).filter(|v| !v.is_empty()),
+                        "Obchodni_firma" | "ObchodniFirma" => result.obchodni_firma = Some(text_of(&mut reader, &mut buffer)?).filter(|v| !v.is_empty()),
+                        "Pravni_forma" | "PravniForma" => result.pravni_forma = Some(text_of(&mut reader, &mut buffer)?).filter(|v| !v.is_empty()),
+                        "Datum_zapisu" | "DatumZapisu" => result.datum_zapisu = Some(text_of(&mut reader, &mut buffer)?).filter(|v| !v.is_empty()),
+                        "Datum_vymazu" | "DatumVymazu" => result.datum_vymazu = Some(text_of(&mut reader, &mut buffer)?).filter(|v| !v.is_empty()),
+                        _ => {}
+                    }
                 }
-                stack.push(name);
+                if let Some(v) = attribute {
+                    if in_sidlo { acc.sidlo.entry(name.clone()).or_insert(v); }
+                    else if in_cinnost { acc.cinnost.entry(name.clone()).or_insert(v); }
+                }
+                if !consumes_end { stack.push(name); }
             }
             Event::Empty(event) => {
                 let name = local_name(event.name().as_ref());

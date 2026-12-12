@@ -122,12 +122,12 @@ def test_b4_horizon_nan_rejected():
         rhe.horizon_bucket(math.nan)
 
 
-# B5: příkaz přesně podle zadání (bez --out) projde a dá 7 radarů
+# B5: příkaz přesně podle zadání (bez --out) projde a dá osm radarů
 def test_b5_cli_as_in_contract(tmp_path):
     r = subprocess.run([sys.executable, "-m", "clale_core.cycle", "--db", str(tmp_path / "c.db"), "--input",
                         str(DATA)], cwd=tmp_path, capture_output=True, text=True, env={"PYTHONPATH": str(ROOT)})
     assert r.returncode == 0, r.stderr
-    assert len(list((tmp_path / "radary").glob("*.csv"))) == 7
+    assert len(list((tmp_path / "radary").glob("*.csv"))) == 8
 
 
 # D1: vazby mají platnost a jen povolený typ
@@ -170,7 +170,7 @@ def test_n1_all_stop_run_overwrites_old_map(tmp_path):
     assert len((out / "company_opportunity_map.csv").read_text(encoding="utf-8").splitlines()) > 1
     written = cycle.write_reports(str(out), cycle.research_hacker_cycle(db.connect(str(tmp_path / "b.db")),
                                                                         _stop_world()))
-    assert len(written) == 7 and len(list(out.glob("*.csv"))) == 7
+    assert len(written) == 8 and len(list(out.glob("*.csv"))) == 8
     lines = (out / "company_opportunity_map.csv").read_text(encoding="utf-8").splitlines()
     assert lines == [",".join(cycle.OPP_FIELDS)]
 
@@ -235,7 +235,7 @@ def test_n8_cli_reports_files_actually_written(tmp_path):
                        text=True, env={"PYTHONPATH": str(ROOT)})
     assert r.returncode == 0, r.stderr
     n = len(list((tmp_path / "o").glob("*.csv")))
-    assert n == 7 and r.stdout.startswith(f"{n} radarů")
+    assert n == 8 and r.stdout.startswith(f"{n} radarů")
 
 
 # --- 3. kolo Kontrolora ---------------------------------------------------------------

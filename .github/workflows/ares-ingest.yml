@@ -67,6 +67,42 @@ jobs:
       - name: Discover XML structure with Rust
         run: cargo run --quiet --release --manifest-path tools/ares_xml_discovery/Cargo.toml -- data/ares/ares_vreo_all.tar.gz data/ares/xml-discovery.json
 
+      - name: Extract ARES XML records as JSONL
+        run: |
+          set -euo pipefail
+          cargo run --quiet --release --manifest-path tools/ares_xml_discovery/Cargo.toml --bin ares-xml-contract -- data/ares/ares_vreo_all.tar.gz data/ares/records.jsonl
+          gzip --stdout data/ares/records.jsonl > data/ares/records.jsonl.gz
+          rm data/ares/records.jsonl
+          test -s data/ares/records.jsonl.gz
+          gzip --test data/ares/records.jsonl.gz
+
+      - name: Check database configuration
+        id: database
+        env:
+          CLALE_DSN: ${{ secrets.CLALE_DSN }}
+        run: |
+          if [ -n "$CLALE_DSN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python for database ingest
+        if: steps.database.outputs.enabled == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        if: steps.database.outputs.enabled == 'true'
+        run: python -m pip install 'psycopg[binary]>=3.2'
+
+      - name: Normalize ARES records into PostgreSQL
+        if: steps.database.outputs.enabled == 'true'
+        env:
+          CLALE_DSN: ${{ secrets.CLALE_DSN }}
+        run: python -m clale_core.ares --backend postgres --input data/ares/records.jsonl.gz
+
       - name: Archive snapshot and discovery report
         uses: actions/upload-artifact@v4
         with:
@@ -78,5 +114,6 @@ jobs:
             data/ares/manifest.txt
             data/ares/archive-members.txt
             data/ares/xml-discovery.json
+            data/ares/records.jsonl.gz
           if-no-files-found: error
           retention-days: 30

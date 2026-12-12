@@ -10,14 +10,16 @@ Vývoj probíhá ve větvích přes pull requesty. Tento úvodní commit obsahuj
 pip install -r requirements.txt
 python -m pytest -q
 python -m clale_core.synthetic data/SYNTHETIC/world.json      # znovu vytvoří syntetický svět
-python -m clale_core.cycle --db clale.db --input data/SYNTHETIC/   # 7 radarů do radary/, audit do radary/audit/
+python -m clale_core.cycle --db clale.db --input data/SYNTHETIC/   # 8 radarů do radary/, audit do radary/audit/
 ```
 
 - `research_hacker_cycle()` pro pilot EED, PPWR a CBAM: RHE-02 entity resolution (EMS, konfliktní ID blokuje),
   RHE-03 profil (EPI, ECI, EDI, UCI, DAI, OPC), RHE-04 RIS + RS0–RS5, RHE-05 FDI s P(potřeba) a P(nákup),
   RHE-06 PFS, RHE-07 SCS + C0/C1/C2, RHE-08 EGI (jen C2), RHE-09 SNS, RHE-10 OPS + brána MOST (právní STOP).
+- SHGA oddělí lokální deficit C2 od dostupné ověřené kapacity v okolních regionech; `supply_hole_radar.csv`
+  označí přerozdělitelnou kapacitu i případy, kde je nutné vytvořit novou kapacitu.
 - SQLite, 26 tabulek s historií a proveniencí (source_id, retrieved_at, raw_record_hash povinné).
-- 7 radarů jako CSV + audit sjednocení subjektů.
+- 8 radarů jako CSV + audit sjednocení subjektů.
 - Data v `data/SYNTHETIC/` jsou smyšlená: 30 odběratelů + 3 testovací záznamy (B031 a B032 jsou dvojníci
   B001 a B002 a sloučí se; B033 má stejné údaje jako B003, ale jiné IČO, a sloučit se nesmí), takže po
   sjednocení vznikne 31 odběratelů. Dále 12 dodavatelů a 3 předpisy (EED, PPWR, CBAM).
@@ -59,3 +61,49 @@ python -m clale_core.enoe --ado data/SYNTHETIC/enoe_ado_example.json       # ADO
 - MOST: SEI z EE, RE, FE, OE, IE; RE < RE_min (60) ⇒ BLOCK. NNV (nediskontované „NPV“), Φ(G) bez dvojího započtení.
 - DAgI = Demand Aggregation Index (DAI zůstává Data Availability Index).
 - Migrace 002: tabulky sítě s auditní historií a triggery pro invarianty 10 a 11; zároveň opravuje D8.
+
+## ARES VREO: čtení a normalizace
+
+Workflow `.github/workflows/ares-ingest.yml` stahuje ARES archiv, kontroluje jej, objevuje XML strukturu
+a vytváří komprimovaný `records.jsonl.gz`. Reader streamuje `.jsonl` i `.jsonl.gz`; výchozí vstup je
+`data/ares/records.jsonl.gz`. Záznamy se ukládají do historizovaných SQLite tabulek `entities`,
+`entity_identifiers` a `entity_locations`; původní SHA-256 je v provenienci. Opakované načtení beze změny
+nevytváří další verzi. Kontrolní součet IČO se zachovává jako `REJECTED`, pokud nesouhlasí; záznam se
+nevyřadí a neplatné IČO se nepoužije ke sloučení subjektů. Lze zapsat také do RHE PostgreSQL tabulek
+`source_records`, `entities`, `entity_identifiers`, `entity_locations` a `evidence_records`; workflow samo
+vydává archivní artifact, databázový zápis se spouští s explicitním DSN. Záznam bez názvu, ale s IČO,
+zůstává pod viditelným „name unavailable“ placeholderem; bez názvu i IČO ingest skončí chybou.
+
+```bash
+python -m clale_core.ares                       # výchozí data/ares/records.jsonl.gz → clale.db
+python -m clale_core.ares --input records.jsonl.gz --db ares.db --limit 1000
+python -m clale_core.ares --backend postgres --dsn "host=/tmp/pg port=5433 user=postgres dbname=clale"
+```
+
+K omezení nákladů se parsování a normalizace provádí deterministicky lokálně bez LLM/API volání;
+u milionových veřejných záznamů je to levnější než posílat obsah modelu nebo generovat AI shrnutí.
+Varianty byly: zpracovat každý XML záznam modelem (nejdražší), dávkovat záznamy a zkrátit prompt (levnější,
+ale stále tokenově úměrné datům), nebo použít lokální parser a deterministické skórování (zvoleno: nulové
+LLM tokeny, reprodukovatelné výsledky).
+
+## CLALE 3.0 intelligence core
+
+`clale_core.clale3` přidává kompatibilní predikční a aktivační vrstvu; stávající RHE 1.x skóre a výstupy
+se nemění. OPS 3.0 používá zadané váhy `0,20 EPI + 0,20 RSP + 0,25 FDI + 0,10 GPI + 0,10 DAI + 0,15 UCI`.
+GPI je pro MVP průměr sedmi dimenzí: infrastruktura, energie, doprava, blízkost dodavatelů, pracovní síla,
+investiční programy a přeshraniční vazby. VAI roste po sedmi doložených, navazujících fázích od kontaktu
+po ověřený výsledek; každá fáze má v MVP stejnou váhu. ESM je počet nových ověřených příležitostí dělený
+počtem výchozích projektů.
+
+EAC lze připsat pouze po VERIFIED aktivaci a ekonomickém výsledku, s explicitním lidským schválením,
+doloženým přispěvatelem a podílem. SQLite trigger hlídá unikátní příspěvek přispěvatele, součet podílů
+nejvýše 100 %. Částka EAC se automaticky neodvozuje z ekonomické hodnoty, protože nebyla určena převodní
+pravidla; musí ji výslovně schválit oprávněná osoba. RISE počítá Brier skóre a přesnost nad ověřenými
+výsledky; běh model sám neupraví. Nová verze parametrů vyžaduje samostatné schválení a historii.
+Nezadaná pravidla rozdělení kreditů zůstávají výslovným vstupem schvalovatele, systém je nehádá.
+PostgreSQL migrace `003_clale3.sql` doplňuje trvalé tabulky pro GPI/ESM, MOST, VAI, ověřené výsledky,
+EAC, outcomes a RISE; vynucuje historii, důkazy i součet podílů kreditů. SQLite a PostgreSQL si zatím
+ponechávají oddělené migrace a databázové adaptéry.
+`clale3.dashboard_snapshot(con)` poskytuje souhrnné počty, ověřenou hodnotu/kredity a poslední RISE
+výsledek jako data pro dashboard; webové dashboard UI zatím není. Automatický aktuální konektor je nyní
+ARES VREO; TED, GLEIF, Eurostat a ostatní EU zdroje zůstávají další integrační prací.

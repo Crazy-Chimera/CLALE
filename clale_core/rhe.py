@@ -104,6 +104,33 @@ def egi(predicted_demand: float, capacities: list[tuple[str, float]]) -> float:
     return 100 * max(0.0, predicted_demand - s) / max(predicted_demand, 1.0)
 
 
+@dataclass(frozen=True)
+class SupplyHole:
+    gap_units: float
+    adjacent_verified_supply: float
+    arbitrage_possible: bool
+    needs_new_capacity: bool
+
+
+def supply_hole(predicted_demand: float, local_c2: float, adjacent_c2: float) -> SupplyHole:
+    """SHGA: detect a C2 supply hole and whether cross-region verified capacity can close it.
+
+    This MVP deliberately reports units and availability instead of inventing a monetary model.
+    Only C2 supplier assertions enter the verified local or adjacent capacity values.
+    """
+    for name, value in (("predicted_demand", predicted_demand),
+                        ("local_c2", local_c2), ("adjacent_c2", adjacent_c2)):
+        if not 0 <= value < math.inf:
+            raise ValueError(f"{name} must be a finite number >= 0")
+    gap = max(0.0, predicted_demand - local_c2)
+    return SupplyHole(
+        gap_units=gap,
+        adjacent_verified_supply=adjacent_c2,
+        arbitrage_possible=gap > 0 and adjacent_c2 > 0,
+        needs_new_capacity=gap > 0 and adjacent_c2 <= 0,
+    )
+
+
 # --- RHE-10 Ranking + MOST gate ---------------------------------------------------------------
 MOST_CHECKS = ("legal", "economic", "operational", "financial", "data_quality", "double_counting", "data_protection")
 

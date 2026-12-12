@@ -1,7 +1,7 @@
 use flate2::read::GzDecoder;
 use quick_xml::{events::Event, Reader};
 use serde::Serialize;
-use std::{collections::BTreeMap, env, error::Error, fs::File, io::{BufRead, BufReader, Read}, path::Path};
+use std::{collections::BTreeMap, env, error::Error, fs::File, io::{BufReader, Read}, path::Path};
 use tar::Archive;
 
 #[derive(Default, Serialize)]

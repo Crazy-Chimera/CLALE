@@ -12,6 +12,7 @@ from .scoring import ALL_FEATURES, SUBFEATURES
 
 FACT = "('CONFIRMED', 'VERIFIED')"
 HORIZON_VALUES = ("0-6", "6-12", "12-24", "24-60", "BEYOND_60")
+ACTIVATION_STAGES = ("CONTACT", "MEETING", "OFFER", "ORDER", "CONTRACT", "REALIZED", "VERIFIED")
 # skóre na škále 0–100, které databáze hlídá (invariant 8)
 SCORE_COLUMNS = {"entity_regulatory_exposure": ("ris",), "demand_predictions": ("fdi", "confidence_score"),
                  "suppliers": ("scs",), "opportunity_scores": ("value",),
@@ -34,7 +35,8 @@ PROVENANCE = ("source_id TEXT NOT NULL", "source_url TEXT", "retrieved_at TEXT N
 PROVENANCE_FIELDS = tuple(c.split()[0] for c in PROVENANCE)
 
 TABLES: dict[str, list[str]] = {
-    "entities": ["name TEXT NOT NULL", "region TEXT", "nace TEXT", "role TEXT NOT NULL", "synthetic INTEGER NOT NULL"],
+    "entities": ["name TEXT NOT NULL", "region TEXT", "nace TEXT", "role TEXT NOT NULL",
+                 "legal_form TEXT", "synthetic INTEGER NOT NULL"],
     "entity_identifiers": ["entity_key TEXT NOT NULL", "id_type TEXT NOT NULL", "id_value TEXT NOT NULL"],
     "entity_locations": ["entity_key TEXT NOT NULL", "region TEXT", "address TEXT"],
     "entity_fundamentals": ["entity_key TEXT NOT NULL", "metric TEXT NOT NULL", "value REAL", "label TEXT NOT NULL",
@@ -67,10 +69,14 @@ TABLES: dict[str, list[str]] = {
                              "confidence REAL NOT NULL", "label TEXT NOT NULL", "evidence_key TEXT"],
     "synergy_networks": ["name TEXT NOT NULL", "members TEXT NOT NULL", "sns REAL NOT NULL", "label TEXT NOT NULL"],
     "opportunity_scores": ["opportunity_key TEXT NOT NULL", "component TEXT NOT NULL", "value REAL"],
-    "activations": ["opportunity_key TEXT NOT NULL", "stage TEXT NOT NULL"],
-    "economic_results": ["activation_key TEXT NOT NULL", "value REAL"],
-    "economic_credits": ["result_key TEXT NOT NULL", "amount REAL NOT NULL"],
-    "prediction_outcomes": ["prediction_key TEXT NOT NULL", "outcome TEXT NOT NULL"],
+    "activations": ["opportunity_key TEXT NOT NULL", "stage TEXT NOT NULL", "origin_project_key TEXT",
+                    "evidence_key TEXT NOT NULL"],
+    "economic_results": ["activation_key TEXT NOT NULL", "value REAL", "evidence_key TEXT NOT NULL"],
+    "economic_credits": ["result_key TEXT NOT NULL", "amount REAL NOT NULL",
+                         "contributor_key TEXT NOT NULL DEFAULT ''",
+                         "contribution_share REAL NOT NULL DEFAULT 0", "approved_by TEXT NOT NULL DEFAULT ''",
+                         "approval_reference TEXT NOT NULL DEFAULT ''"],
+    "prediction_outcomes": ["prediction_key TEXT NOT NULL", "outcome TEXT NOT NULL", "evidence_key TEXT NOT NULL"],
     "model_versions": ["name TEXT NOT NULL", "params TEXT NOT NULL"],
     "feedback_iterations": ["iteration INTEGER NOT NULL", "summary TEXT NOT NULL"],
 }
@@ -106,6 +112,14 @@ def ddl() -> str:
                        " AND purchase_probability <= probability)")
         if name == "opportunity_scores":
             checks += ",\n  CHECK (value IS NOT NULL)"
+        if name == "economic_credits":
+            checks += (",\n  CHECK (amount > 0 AND amount < 1.0e308)"
+                       ",\n  CHECK (contribution_share > 0 AND contribution_share <= 1)"
+                       f",\n  CHECK ({_has_value('contributor_key')} AND {_has_value('approved_by')}"
+                       f" AND {_has_value('approval_reference')})")
+        if name == "activations":
+            stages = ", ".join(f"'{stage}'" for stage in ACTIVATION_STAGES)
+            checks += f",\n  CHECK (stage IN ({stages}))"
         if name == "demand_predictions":
             hz = ", ".join(f"'{h}'" for h in HORIZON_VALUES)
             checks += f",\n  CHECK (prediction_horizon IN ({hz}))"
@@ -161,8 +175,10 @@ BEGIN SELECT RAISE(ABORT, 'evidence: relationship without evidence record of its
     out.append("""CREATE TRIGGER demand_predictions_need_evidence BEFORE INSERT ON demand_predictions
 WHEN NOT EXISTS (SELECT 1 FROM evidence_current WHERE key = NEW.evidence_key AND entity_key = NEW.entity_key)
 BEGIN SELECT RAISE(ABORT, 'evidence: prediction without evidence record of the same entity'); END;""")
-    out.append("""CREATE TRIGGER economic_credits_disabled BEFORE INSERT ON economic_credits
-BEGIN SELECT RAISE(ABORT, 'credits: economic credits are not enabled in T-001'); END;""")
+    out.append(economic_result_evidence_trigger())
+    out.append(prediction_outcome_evidence_trigger())
+    out.append(activation_evidence_trigger())
+    out.append(economic_credit_trigger())
     out.append(f"""CREATE TRIGGER exposure_scope_evidence_exists BEFORE INSERT ON entity_regulatory_exposure
 WHEN NEW.rs_class IN ('RS4', 'RS5')
  AND NOT EXISTS (SELECT 1 FROM evidence_current WHERE key = NEW.scope_evidence_key
@@ -180,3 +196,91 @@ WHEN NEW.label IN ('CONFIRMED', 'VERIFIED')
  AND NOT EXISTS (SELECT 1 FROM evidence_current e WHERE e.key = NEW.evidence_key{same})
 BEGIN SELECT RAISE(ABORT, 'evidence: fact label without evidence record of the same entity'); END;""")
     return "\n".join(out)
+
+
+def economic_result_evidence_trigger() -> str:
+    return """CREATE TRIGGER IF NOT EXISTS economic_results_need_evidence BEFORE INSERT ON economic_results
+WHEN NOT EXISTS (
+    SELECT 1 FROM activations a
+    JOIN opportunities o ON o.key = a.opportunity_key
+      AND o.version = (SELECT MAX(ox.version) FROM opportunities ox WHERE ox.key = o.key)
+    JOIN evidence_current e ON e.key = NEW.evidence_key AND e.entity_key = o.entity_key
+    WHERE a.key = NEW.activation_key
+      AND a.version = (SELECT MAX(ax.version) FROM activations ax WHERE ax.key = a.key)
+      AND a.stage = 'VERIFIED' AND a.verification_status = 'VERIFIED'
+      AND o.gate <> 'STOP' AND e.verification_status = 'VERIFIED'
+)
+BEGIN SELECT RAISE(ABORT, 'evidence: result requires verified activation and same-entity evidence'); END;"""
+
+
+def prediction_outcome_evidence_trigger() -> str:
+    return """CREATE TRIGGER IF NOT EXISTS prediction_outcomes_need_evidence BEFORE INSERT ON prediction_outcomes
+WHEN NEW.outcome NOT IN ('ACTUALIZED', 'NOT_ACTUALIZED')
+ OR COALESCE(NEW.verification_status, '') <> 'VERIFIED'
+ OR NOT EXISTS (
+    SELECT 1 FROM demand_predictions p
+    JOIN evidence_current e ON e.key = NEW.evidence_key AND e.entity_key = p.entity_key
+    WHERE p.key = NEW.prediction_key
+      AND p.version = (SELECT MAX(px.version) FROM demand_predictions px WHERE px.key = p.key)
+      AND e.verification_status = 'VERIFIED'
+)
+BEGIN SELECT RAISE(ABORT, 'evidence: outcome requires verified same-entity evidence'); END;"""
+
+
+def activation_evidence_trigger() -> str:
+    prior_stage_clauses = []
+    for index, stage in enumerate(ACTIVATION_STAGES[1:], start=1):
+        prior = ", ".join(f"'{name}'" for name in ACTIVATION_STAGES[:index])
+        prior_stage_clauses.append(
+            f"(NEW.stage = '{stage}' AND (SELECT COUNT(DISTINCT stage) FROM activations "
+            f"WHERE opportunity_key = NEW.opportunity_key AND stage IN ({prior}) "
+            f"AND verification_status = 'VERIFIED') <> {index})"
+        )
+    progression = " OR ".join(prior_stage_clauses)
+    stages = ", ".join(f"'{stage}'" for stage in ACTIVATION_STAGES)
+    return f"""CREATE TRIGGER IF NOT EXISTS activations_need_verified_evidence BEFORE INSERT ON activations
+WHEN NEW.stage NOT IN ({stages})
+ OR COALESCE(NEW.verification_status, '') <> 'VERIFIED'
+ OR NOT EXISTS (
+    SELECT 1 FROM opportunities o
+    JOIN evidence_current e ON e.entity_key = o.entity_key AND e.key = NEW.evidence_key
+    WHERE o.key = NEW.opportunity_key
+      AND o.version = (SELECT MAX(ox.version) FROM opportunities ox WHERE ox.key = o.key)
+      AND o.gate <> 'STOP' AND e.verification_status = 'VERIFIED'
+)
+ OR ({progression})
+BEGIN SELECT RAISE(ABORT, 'evidence: activation requires an allowed opportunity, prior stages, and verified evidence'); END;"""
+
+
+def economic_credit_trigger() -> str:
+    """Require a verified activation/result and cap contributor shares."""
+    return """CREATE TRIGGER IF NOT EXISTS economic_credits_verified_only BEFORE INSERT ON economic_credits
+WHEN COALESCE(NEW.verification_status, '') <> 'VERIFIED'
+ OR NEW.amount <= 0 OR NEW.amount >= 1.0e308
+ OR NEW.contribution_share <= 0 OR NEW.contribution_share > 1
+ OR NOT (
+    NEW.contributor_key GLOB '*[0-9A-Za-z]*'
+    AND NEW.approved_by GLOB '*[0-9A-Za-z]*'
+    AND NEW.approval_reference GLOB '*[0-9A-Za-z]*'
+ )
+ OR NOT EXISTS (
+    SELECT 1 FROM economic_results r
+    JOIN activations a ON a.key = r.activation_key
+      AND a.version = (SELECT MAX(ax.version) FROM activations ax WHERE ax.key = a.key)
+      AND a.stage = 'VERIFIED' AND a.verification_status = 'VERIFIED'
+    JOIN opportunities o ON o.key = a.opportunity_key
+      AND o.version = (SELECT MAX(ox.version) FROM opportunities ox WHERE ox.key = o.key)
+    JOIN evidence_current ea ON ea.key = a.evidence_key
+      AND ea.entity_key = o.entity_key AND ea.verification_status = 'VERIFIED'
+    JOIN evidence_current er ON er.key = r.evidence_key
+      AND er.entity_key = o.entity_key AND er.verification_status = 'VERIFIED'
+    WHERE r.key = NEW.result_key
+      AND r.version = (SELECT MAX(rx.version) FROM economic_results rx WHERE rx.key = r.key)
+      AND r.verification_status = 'VERIFIED'
+      AND r.value > 0 AND r.value < 1.0e308 AND o.gate <> 'STOP'
+ )
+ OR EXISTS (SELECT 1 FROM economic_credits c
+            WHERE c.result_key = NEW.result_key AND c.contributor_key = NEW.contributor_key)
+ OR COALESCE((SELECT SUM(c.contribution_share) FROM economic_credits c
+              WHERE c.result_key = NEW.result_key), 0) + NEW.contribution_share > 1
+BEGIN SELECT RAISE(ABORT, 'credits: requires verified result, approval, and non-duplicated contribution'); END;"""

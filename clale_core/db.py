@@ -2,7 +2,10 @@
 import sqlite3
 from datetime import datetime, timezone
 
-from .schema import PROVENANCE_FIELDS, TABLES, ddl
+from .schema import (
+    PROVENANCE_FIELDS, TABLES, activation_evidence_trigger, ddl, economic_credit_trigger,
+    economic_result_evidence_trigger, prediction_outcome_evidence_trigger,
+)
 
 
 def now() -> str:
@@ -17,7 +20,48 @@ def connect(path: str) -> sqlite3.Connection:
     exists = con.execute("SELECT 1 FROM sqlite_master WHERE name = 'entities'").fetchone()
     if not exists:
         con.executescript(ddl())
+    _upgrade_economic_credits(con)
     return con
+
+
+def _upgrade_economic_credits(con: sqlite3.Connection) -> None:
+    """Upgrade existing SQLite files with CLALE 3.0 additions."""
+    entity_columns = {row["name"] for row in con.execute("PRAGMA table_info(entities)")}
+    if "legal_form" not in entity_columns:
+        con.execute("ALTER TABLE entities ADD COLUMN legal_form TEXT")
+    activation_columns = {row["name"] for row in con.execute("PRAGMA table_info(activations)")}
+    if "origin_project_key" not in activation_columns:
+        con.execute("ALTER TABLE activations ADD COLUMN origin_project_key TEXT")
+    if "evidence_key" not in activation_columns:
+        con.execute("ALTER TABLE activations ADD COLUMN evidence_key TEXT NOT NULL DEFAULT ''")
+    for name in ("economic_results", "prediction_outcomes"):
+        columns = {row["name"] for row in con.execute(f"PRAGMA table_info({name})")}
+        if "evidence_key" not in columns:
+            con.execute(f"ALTER TABLE {name} ADD COLUMN evidence_key TEXT NOT NULL DEFAULT ''")
+    columns = {row["name"] for row in con.execute("PRAGMA table_info(economic_credits)")}
+    additions = {
+        "contributor_key": "TEXT NOT NULL DEFAULT ''",
+        "contribution_share": "REAL NOT NULL DEFAULT 0",
+        "approved_by": "TEXT NOT NULL DEFAULT ''",
+        "approval_reference": "TEXT NOT NULL DEFAULT ''",
+    }
+    for name, definition in additions.items():
+        if name not in columns:
+            con.execute(f"ALTER TABLE economic_credits ADD COLUMN {name} {definition}")
+    for trigger in (
+        "activations_need_verified_evidence",
+        "economic_results_need_evidence",
+        "prediction_outcomes_need_evidence",
+        "economic_credits_disabled",
+        "economic_credits_verified_only",
+    ):
+        con.execute(f"DROP TRIGGER IF EXISTS {trigger}")
+    con.executescript("\n".join((
+        activation_evidence_trigger(),
+        economic_result_evidence_trigger(),
+        prediction_outcome_evidence_trigger(),
+        economic_credit_trigger(),
+    )))
 
 
 def put(con: sqlite3.Connection, table: str, key: str, prov: dict, **cols) -> int:

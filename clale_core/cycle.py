@@ -144,18 +144,37 @@ def research_hacker_cycle(con, world: dict) -> dict[str, list[dict]]:
             "EPI_label": UNKNOWN if prof["EPI"] is None else INFERRED})
 
     # RHE-08: mezery podle kategorie × regionu × horizontu
-    gap_rows = []
+    gap_rows, shga_rows = [], []
     egi_by_cell = {}
     for (cat, region, hz), d in sorted(demand_by_cell.items()):
         caps = [(s["capacity_class"], s["capacity"]) for s in supplier_rows
                 if s["category"] == cat and region in s["regions"]]
         g = rhe.egi(d, caps)
         verified = sum(c for cls, c in caps if cls in rhe.VERIFIED_CAPACITY_CLASSES)
+        adjacent_c2 = sum(
+            s["capacity"] for s in supplier_rows
+            if s["category"] == cat
+            and s["capacity_class"] in rhe.VERIFIED_CAPACITY_CLASSES
+            and region not in s["regions"]
+        )
+        hole = rhe.supply_hole(d, verified, adjacent_c2)
         egi_by_cell[(cat, region, hz)] = g
         db.put(con, "market_gaps", f"GAP-{cat}-{region}-{hz}", prov([cat, region, hz]), category_key=cat,
                region=region, horizon=hz, demand=d, verified_supply=verified, egi=g, label=PREDICTED)
         gap_rows.append({"category": cat, "region": region, "horizon": hz, "predicted_demand": round(d, 2),
                          "verified_supply_C2": verified, "EGI": round(g, 2)})
+        if hole.gap_units > 0:
+            shga_rows.append({
+                "category": cat,
+                "region": region,
+                "horizon": hz,
+                "predicted_demand": round(d, 2),
+                "local_verified_supply_C2": verified,
+                "adjacent_verified_supply_C2": round(hole.adjacent_verified_supply, 2),
+                "gap_units": round(hole.gap_units, 2),
+                "arbitrage_possible": hole.arbitrage_possible,
+                "needs_new_capacity": hole.needs_new_capacity,
+            })
 
     # RHE-10: OPS + MOST gate
     opp_rows = []
@@ -183,6 +202,8 @@ def research_hacker_cycle(con, world: dict) -> dict[str, list[dict]]:
         "supplier_capacity_map": supplier_rows,
         "economic_gap_radar": sorted(gap_rows, key=lambda r: (-r["EGI"], r["category"], r["region"], r["horizon"])),
         "synergy_network_map": network_rows,
+        "supply_hole_radar": sorted(shga_rows,
+                                    key=lambda r: (-r["gap_units"], r["category"], r["region"], r["horizon"])),
     }
     audit = {"entity_resolution_audit": resolution_rows, "stopped_opportunities": stopped}
     return {"radars": radars, "audit": audit}
@@ -199,6 +220,8 @@ FIELDS = {
     "supplier_capacity_map": ("supplier", "category", "regions", "capacity", "capacity_class", "SCS"),
     "economic_gap_radar": ("category", "region", "horizon", "predicted_demand", "verified_supply_C2", "EGI"),
     "synergy_network_map": ("network", "members", "SNS", "relationship", "label"),
+    "supply_hole_radar": ("category", "region", "horizon", "predicted_demand", "local_verified_supply_C2",
+                          "adjacent_verified_supply_C2", "gap_units", "arbitrage_possible", "needs_new_capacity"),
     "entity_resolution_audit": ("a", "b", "ems", "decision", "conflicts"),
     "stopped_opportunities": OPP_FIELDS,
 }
@@ -212,7 +235,7 @@ def _write_csv(path: str, name: str, rows: list[dict]) -> None:
 
 
 def write_reports(out_dir: str, reports: dict) -> list[str]:
-    """7 radarů do out_dir, auditní výstupy do out_dir/audit/. Vrací cesty zapsaných radarů."""
+    """8 radarů do out_dir, auditní výstupy do out_dir/audit/. Vrací cesty zapsaných radarů."""
     os.makedirs(os.path.join(out_dir, "audit"), exist_ok=True)
     written = []
     for name, rows in reports["radars"].items():
@@ -228,7 +251,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", required=True)
     ap.add_argument("--input", required=True)
-    ap.add_argument("--out", default="radary", help="složka pro 7 radarů (výchozí: radary/)")
+    ap.add_argument("--out", default="radary", help="složka pro radary (výchozí: radary/)")
     a = ap.parse_args(argv)
     reports = research_hacker_cycle(db.connect(a.db), load_world(a.input))
     written = write_reports(a.out, reports)

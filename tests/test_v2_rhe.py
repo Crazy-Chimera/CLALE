@@ -122,6 +122,18 @@ def test_egi_counts_only_c2():
     assert rhe.egi(10, [("C2", 40)]) == 0
 
 
+def test_shga_reports_gap_and_cross_region_arbitrage():
+    hole = rhe.supply_hole(80, 8, 25)
+    assert hole.gap_units == 72
+    assert hole.adjacent_verified_supply == 25
+    assert hole.arbitrage_possible
+    assert not hole.needs_new_capacity
+
+    new_capacity = rhe.supply_hole(80, 8, 0)
+    assert new_capacity.needs_new_capacity
+    assert not new_capacity.arbitrage_possible
+
+
 def test_legal_stop_beats_any_ops():
     checks = {c: True for c in rhe.MOST_CHECKS}
     assert rhe.most_gate(checks).status == "PASS"
@@ -154,9 +166,9 @@ def test_scores_in_range(tmp_path):
         rhe.weighted(rhe.RIS_W, {k: 101.0 for k in rhe.RIS_W})
 
 
-def test_seven_radars_plus_audit(tmp_path):
+def test_eight_radars_plus_audit(tmp_path):
     _, reports, out = run(tmp_path)
-    assert len(reports["radars"]) == 7
+    assert len(reports["radars"]) == 8
     assert sorted(p.name for p in out.glob("*.csv")) == sorted(f"{k}.csv" for k in reports["radars"])
     assert (out / "audit" / "entity_resolution_audit.csv").stat().st_size > 0
 
