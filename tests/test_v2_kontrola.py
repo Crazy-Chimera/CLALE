@@ -235,3 +235,81 @@ def test_n8_cli_reports_files_actually_written(tmp_path):
     assert r.returncode == 0, r.stderr
     n = len(list((tmp_path / "o").glob("*.csv")))
     assert n == 7 and r.stdout.startswith(f"{n} radarů")
+
+
+# --- 3. kolo Kontrolora ---------------------------------------------------------------
+def _scope_ev(con):
+    return next(r for r in db.current(con, "evidence_records") if r["key"].startswith("EV-SCOPE-"))
+
+
+def _reg_of(ev):
+    return ev["claim"].split()[2]
+
+
+def test_k3_b1_scope_evidence_judged_by_current_version(con):
+    ev = _scope_ev(con)
+    reg = _reg_of(ev)
+    other = next(x for x in ("EED", "PPWR", "CBAM") if x != reg)
+    # nová verze důkazu už mluví o jiném předpisu: stará verze nesmí stačit
+    db.put(con, "evidence_records", ev["key"], P, entity_key=ev["entity_key"],
+           claim=f"regulation scope: {other} applies to {ev['entity_key']} (synthetic)")
+    with pytest.raises(sqlite3.IntegrityError, match="evidence"):
+        _exposure(con, entity_key=ev["entity_key"], regulation_key=reg, rs_class="RS4", scope_evidence_key=ev["key"],
+                  label="VERIFIED")
+
+
+@pytest.mark.parametrize("bad_key", ["%", "E_D", "eed", "XYZ"])
+def test_k3_b1_regulation_key_no_wildcards_and_must_exist(con, bad_key):
+    ev = _scope_ev(con)
+    with pytest.raises(sqlite3.IntegrityError):
+        _exposure(con, entity_key=ev["entity_key"], regulation_key=bad_key, rs_class="RS4",
+                  scope_evidence_key=ev["key"], label="VERIFIED")
+
+
+UNICODE_BLANKS = [" ", "　", "​", "﻿", "\u0085", "\u001c", " ", "⁠", " ",
+                  " ", "\t ​"]
+
+
+@pytest.mark.parametrize("blank", UNICODE_BLANKS)
+@pytest.mark.parametrize("field", ["source_id", "retrieved_at", "raw_record_hash"])
+def test_k3_b2_unicode_blank_provenance_rejected(con, field, blank):
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "product_categories", "PC-X", dict(P, **{field: blank}), name="x")
+
+
+@pytest.mark.parametrize("metric", ["uci", "uci-x", " uci_capacity_free", "​uci_capacity_free", "nevim"])
+def test_k3_d1_unknown_metric_rejected(con, metric):
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "entity_fundamentals", "F-X", P, entity_key="B004", metric=metric, value=1.0, label="VERIFIED",
+               evidence_key="EV-B004")
+
+
+def test_k3_d1_known_uci_metric_never_fact(con):
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "entity_fundamentals", "F-X", P, entity_key="B004", metric="uci_capacity_free", value=1.0,
+               label="VERIFIED", evidence_key="EV-B004")
+
+
+@pytest.mark.parametrize("change", [dict(evidence_key="NOPE"), dict(evidence_key="　"),
+                                    dict(valid_from="zitra"), dict(valid_from=" "),
+                                    dict(verification_status=None)])
+def test_k3_d2_relationship_validity_evidence_status(con, change):
+    prov = dict(P, valid_from="2026-12-12", verification_status="PREDICTED")
+    cols = dict(source_key="S001", target_key="B004", relationship_type="SUPPLIES_TO", confidence=50.0,
+                label="PREDICTED", evidence_key="EV-B004")
+    for k, v in change.items():
+        (prov if k in prov else cols)[k] = v
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "entity_relationships", "R-X", prov, **cols)
+
+
+def test_k3_d2_valid_relationship_accepted(con):
+    db.put(con, "entity_relationships", "R-OK", dict(P, valid_from="2026-12-12", verification_status="PREDICTED"),
+           source_key="S001", target_key="B004", relationship_type="SUPPLIES_TO", confidence=50.0, label="PREDICTED",
+           evidence_key="EV-B004")
+
+
+@pytest.mark.parametrize("value", [None, float("nan")])
+def test_k3_d3_opportunity_score_not_null_or_nan(con, value):
+    with pytest.raises(sqlite3.IntegrityError):
+        db.put(con, "opportunity_scores", "OS-X", P, opportunity_key="OP-B004", component="EGI", value=value)

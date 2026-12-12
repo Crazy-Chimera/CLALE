@@ -8,6 +8,7 @@ a raw_record_hash jsou povinné, bez nich databáze záznam odmítne.
 """
 from .labels import ALL as LABELS
 from .rhe import RELATIONSHIP_TYPES
+from .scoring import ALL_FEATURES, SUBFEATURES
 
 FACT = "('CONFIRMED', 'VERIFIED')"
 HORIZON_VALUES = ("0-6", "6-12", "12-24", "24-60", "BEYOND_60")
@@ -18,8 +19,13 @@ SCORE_COLUMNS = {"entity_regulatory_exposure": ("ris",), "demand_predictions": (
                  "synergy_networks": ("sns",)}
 VERIFICATION_STATUSES = ("UNVERIFIED", "PARTIALLY_VERIFIED", "VERIFIED", "CONFIRMED", "PREDICTED", "REJECTED",
                          "SYNTHETIC")
-# bílé znaky, které se v povinném poli nepočítají jako hodnota (mezera, \t, \n, \v, \f, \r, NBSP)
-BLANK = "' ' || char(9, 10, 11, 12, 13, 160)"
+# Povinné textové pole musí obsahovat aspoň jedno písmeno nebo číslici ASCII. Bílé znaky (i Unicode
+# mezery, ZWSP, BOM) samy o sobě hodnotou nejsou; whitelist je bezpečnější než výčet bílých znaků.
+def _has_value(col: str) -> str:
+    return f"({col} IS NOT NULL AND {col} GLOB '*[0-9A-Za-z]*')"
+
+
+DATE_GLOB = "[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]*"
 SCOPE_CLAIM = "regulation scope:"  # důkaz působnosti předpisu má claim s touto předponou
 
 PROVENANCE = ("source_id TEXT NOT NULL", "source_url TEXT", "retrieved_at TEXT NOT NULL", "published_at TEXT",
@@ -86,8 +92,7 @@ def ddl() -> str:
     out = []
     for name, cols in TABLES.items():
         col_sql = ",\n  ".join([*cols, *PROVENANCE])
-        checks = "".join(f",\n  CHECK (trim({c}, {BLANK}) <> '')"
-                         for c in ("source_id", "retrieved_at", "raw_record_hash"))
+        checks = "".join(f",\n  CHECK {_has_value(c)}" for c in ("source_id", "retrieved_at", "raw_record_hash"))
         vs = ", ".join(f"'{v}'" for v in VERIFICATION_STATUSES)
         checks += f",\n  CHECK (verification_status IS NULL OR verification_status IN ({vs}))"
         for col in SCORE_COLUMNS.get(name, ()):
@@ -99,20 +104,25 @@ def ddl() -> str:
         if name == "demand_predictions":
             checks += (",\n  CHECK (probability BETWEEN 0 AND 1 AND purchase_probability BETWEEN 0 AND 1"
                        " AND purchase_probability <= probability)")
+        if name == "opportunity_scores":
+            checks += ",\n  CHECK (value IS NOT NULL)"
         if name == "demand_predictions":
             hz = ", ".join(f"'{h}'" for h in HORIZON_VALUES)
             checks += f",\n  CHECK (prediction_horizon IN ({hz}))"
         if name == "market_gaps":
             hz = ", ".join(f"'{h}'" for h in HORIZON_VALUES)
             checks += f",\n  CHECK (horizon IN ({hz}))"
-        if name == "entity_fundamentals":  # UCI je vždy predikce
-            checks += (",\n  CHECK (metric NOT LIKE 'uci\\_%' ESCAPE '\\' OR (label IN ('PREDICTED', 'UNKNOWN')"
+        if name == "entity_fundamentals":  # jen známé metriky; UCI je vždy predikce
+            metrics = ", ".join(f"'{m}'" for m in ALL_FEATURES)
+            uci = ", ".join(f"'{m}'" for m in SUBFEATURES["UCI"])
+            checks += f",\n  CHECK (metric IN ({metrics}))"
+            checks += (f",\n  CHECK (metric NOT IN ({uci}) OR (label IN ('PREDICTED', 'UNKNOWN')"
                        f" AND COALESCE(verification_status, '') NOT IN {FACT}))")
         if name == "entity_relationships":
             rt = ", ".join(f"'{t}'" for t in RELATIONSHIP_TYPES)
             checks += f",\n  CHECK (relationship_type IN ({rt}))"
-            checks += (f",\n  CHECK (valid_from IS NOT NULL AND evidence_key IS NOT NULL"
-                       f" AND trim(valid_from, {BLANK}) <> '' AND trim(evidence_key, {BLANK}) <> '')")
+            checks += (f",\n  CHECK ({_has_value('evidence_key')} AND valid_from GLOB '{DATE_GLOB}'"
+                       " AND verification_status IS NOT NULL)")
         if name == "supplier_capacities":
             checks += ",\n  CHECK (capacity_class IN ('NONE', 'C0', 'C1', 'C2'))"
             checks += ",\n  CHECK (capacity_class <> 'C2' OR confirmed_by_supplier = 1)"
@@ -140,20 +150,32 @@ CREATE TRIGGER {name}_no_update BEFORE UPDATE ON {name}
 BEGIN SELECT RAISE(ABORT, 'history: {name} is append-only'); END;
 CREATE TRIGGER {name}_no_delete BEFORE DELETE ON {name}
 BEGIN SELECT RAISE(ABORT, 'history: {name} is append-only'); END;""")
+    # důkaz se posuzuje jen podle své aktuální (poslední) verze
+    out.append("""CREATE VIEW evidence_current AS SELECT e.* FROM evidence_records e
+WHERE e.version = (SELECT MAX(version) FROM evidence_records x WHERE x.key = e.key);""")
+    out.append("""CREATE TRIGGER entity_relationships_evidence_exists BEFORE INSERT ON entity_relationships
+WHEN NOT EXISTS (SELECT 1 FROM evidence_current e WHERE e.key = NEW.evidence_key
+                 AND e.entity_key IN (NEW.source_key, NEW.target_key))
+BEGIN SELECT RAISE(ABORT, 'evidence: relationship without evidence record of its entities'); END;""")
     out.append("""CREATE TRIGGER demand_predictions_need_evidence BEFORE INSERT ON demand_predictions
-WHEN NOT EXISTS (SELECT 1 FROM evidence_records WHERE key = NEW.evidence_key AND entity_key = NEW.entity_key)
+WHEN NOT EXISTS (SELECT 1 FROM evidence_current WHERE key = NEW.evidence_key AND entity_key = NEW.entity_key)
 BEGIN SELECT RAISE(ABORT, 'evidence: prediction without evidence record of the same entity'); END;""")
     out.append("""CREATE TRIGGER economic_credits_disabled BEFORE INSERT ON economic_credits
 BEGIN SELECT RAISE(ABORT, 'credits: economic credits are not enabled in T-001'); END;""")
     out.append(f"""CREATE TRIGGER exposure_scope_evidence_exists BEFORE INSERT ON entity_regulatory_exposure
 WHEN NEW.rs_class IN ('RS4', 'RS5')
- AND NOT EXISTS (SELECT 1 FROM evidence_records WHERE key = NEW.scope_evidence_key
-                 AND entity_key = NEW.entity_key AND claim LIKE '{SCOPE_CLAIM} ' || NEW.regulation_key || ' %')
+ AND NOT EXISTS (SELECT 1 FROM evidence_current WHERE key = NEW.scope_evidence_key
+                 AND entity_key = NEW.entity_key
+                 AND substr(claim, 1, length('{SCOPE_CLAIM} ' || NEW.regulation_key || ' '))
+                     = '{SCOPE_CLAIM} ' || NEW.regulation_key || ' ')
 BEGIN SELECT RAISE(ABORT, 'evidence: RS4/RS5 without scope evidence record of the same entity'); END;""")
+    out.append("""CREATE TRIGGER exposure_regulation_exists BEFORE INSERT ON entity_regulatory_exposure
+WHEN NOT EXISTS (SELECT 1 FROM regulations WHERE key = NEW.regulation_key)
+BEGIN SELECT RAISE(ABORT, 'regulation: unknown regulation_key'); END;""")
     for name in EVIDENCE_GATED:
         same = f" AND {SAME_ENTITY[name]}" if name in SAME_ENTITY else ""
         out.append(f"""CREATE TRIGGER {name}_fact_needs_evidence BEFORE INSERT ON {name}
 WHEN NEW.label IN ('CONFIRMED', 'VERIFIED')
- AND NOT EXISTS (SELECT 1 FROM evidence_records e WHERE e.key = NEW.evidence_key{same})
+ AND NOT EXISTS (SELECT 1 FROM evidence_current e WHERE e.key = NEW.evidence_key{same})
 BEGIN SELECT RAISE(ABORT, 'evidence: fact label without evidence record of the same entity'); END;""")
     return "\n".join(out)

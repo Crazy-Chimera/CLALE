@@ -218,7 +218,8 @@ def write_reports(out_dir: str, reports: dict) -> list[str]:
     for name, rows in reports["radars"].items():
         path = os.path.join(out_dir, f"{name}.csv")
         _write_csv(path, name, rows)
-        written.append(path)
+        if os.path.isfile(path):
+            written.append(path)
     for name, rows in reports["audit"].items():
         _write_csv(os.path.join(out_dir, "audit", f"{name}.csv"), name, rows)
     return written
