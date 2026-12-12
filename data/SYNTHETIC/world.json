@@ -10,6 +10,7 @@
     "sector_trend": 13.0,
     "supply_chain_signal": 20.5
    },
+   "major_data_conflict": false,
    "months": 1,
    "most": {
     "data_protection": true,
@@ -76,6 +77,7 @@
     "sector_trend": 55.5,
     "supply_chain_signal": 91.7
    },
+   "major_data_conflict": false,
    "months": 24,
    "most": {
     "data_protection": true,
@@ -142,6 +144,7 @@
     "sector_trend": 17.1,
     "supply_chain_signal": 51.1
    },
+   "major_data_conflict": false,
    "months": 22,
    "most": {
     "data_protection": true,
@@ -208,6 +211,7 @@
     "sector_trend": 16.4,
     "supply_chain_signal": 7.9
    },
+   "major_data_conflict": false,
    "months": 29,
    "most": {
     "data_protection": true,
@@ -274,6 +278,7 @@
     "sector_trend": 79.5,
     "supply_chain_signal": 29.7
    },
+   "major_data_conflict": false,
    "months": 26,
    "most": {
     "data_protection": true,
@@ -340,6 +345,7 @@
     "sector_trend": 33.3,
     "supply_chain_signal": 83.2
    },
+   "major_data_conflict": false,
    "months": 10,
    "most": {
     "data_protection": true,
@@ -406,6 +412,7 @@
     "sector_trend": 8.7,
     "supply_chain_signal": 62.5
    },
+   "major_data_conflict": true,
    "months": 35,
    "most": {
     "data_protection": true,
@@ -472,6 +479,7 @@
     "sector_trend": 32.6,
     "supply_chain_signal": 36.1
    },
+   "major_data_conflict": false,
    "months": 17,
    "most": {
     "data_protection": true,
@@ -538,6 +546,7 @@
     "sector_trend": 83.4,
     "supply_chain_signal": 83.6
    },
+   "major_data_conflict": false,
    "months": 33,
    "most": {
     "data_protection": true,
@@ -604,6 +613,7 @@
     "sector_trend": 12.1,
     "supply_chain_signal": 42.7
    },
+   "major_data_conflict": false,
    "months": 13,
    "most": {
     "data_protection": true,
@@ -670,6 +680,7 @@
     "sector_trend": 44.3,
     "supply_chain_signal": 60.2
    },
+   "major_data_conflict": false,
    "months": 5,
    "most": {
     "data_protection": true,
@@ -736,6 +747,7 @@
     "sector_trend": 72.8,
     "supply_chain_signal": 71.7
    },
+   "major_data_conflict": false,
    "months": 37,
    "most": {
     "data_protection": true,
@@ -802,6 +814,7 @@
     "sector_trend": 66.1,
     "supply_chain_signal": 13.4
    },
+   "major_data_conflict": false,
    "months": 32,
    "most": {
     "data_protection": true,
@@ -868,6 +881,7 @@
     "sector_trend": 61.7,
     "supply_chain_signal": 61.9
    },
+   "major_data_conflict": false,
    "months": 37,
    "most": {
     "data_protection": true,
@@ -934,6 +948,7 @@
     "sector_trend": 63.7,
     "supply_chain_signal": 66.2
    },
+   "major_data_conflict": false,
    "months": 53,
    "most": {
     "data_protection": true,
@@ -1000,6 +1015,7 @@
     "sector_trend": 80.1,
     "supply_chain_signal": 36.9
    },
+   "major_data_conflict": false,
    "months": 19,
    "most": {
     "data_protection": true,
@@ -1066,6 +1082,7 @@
     "sector_trend": 92.8,
     "supply_chain_signal": 22.1
    },
+   "major_data_conflict": false,
    "months": 22,
    "most": {
     "data_protection": true,
@@ -1132,6 +1149,7 @@
     "sector_trend": 77.5,
     "supply_chain_signal": 72.2
    },
+   "major_data_conflict": false,
    "months": 1,
    "most": {
     "data_protection": true,
@@ -1198,6 +1216,7 @@
     "sector_trend": 33.6,
     "supply_chain_signal": 30.3
    },
+   "major_data_conflict": false,
    "months": 43,
    "most": {
     "data_protection": true,
@@ -1264,6 +1283,7 @@
     "sector_trend": 80.5,
     "supply_chain_signal": 76.4
    },
+   "major_data_conflict": false,
    "months": 48,
    "most": {
     "data_protection": true,
@@ -1330,6 +1350,7 @@
     "sector_trend": 41.5,
     "supply_chain_signal": 41.1
    },
+   "major_data_conflict": false,
    "months": 38,
    "most": {
     "data_protection": true,
@@ -1396,6 +1417,7 @@
     "sector_trend": 10.9,
     "supply_chain_signal": 81.0
    },
+   "major_data_conflict": false,
    "months": 2,
    "most": {
     "data_protection": true,
@@ -1462,6 +1484,7 @@
     "sector_trend": 42.2,
     "supply_chain_signal": 6.2
    },
+   "major_data_conflict": false,
    "months": 27,
    "most": {
     "data_protection": true,
@@ -1528,6 +1551,7 @@
     "sector_trend": 81.0,
     "supply_chain_signal": 19.9
    },
+   "major_data_conflict": false,
    "months": 21,
    "most": {
     "data_protection": true,
@@ -1594,6 +1618,7 @@
     "sector_trend": 65.3,
     "supply_chain_signal": 77.7
    },
+   "major_data_conflict": false,
    "months": 26,
    "most": {
     "data_protection": true,
@@ -1660,6 +1685,7 @@
     "sector_trend": 68.1,
     "supply_chain_signal": 71.7
    },
+   "major_data_conflict": false,
    "months": 55,
    "most": {
     "data_protection": true,
@@ -1726,6 +1752,7 @@
     "sector_trend": 15.3,
     "supply_chain_signal": 71.3
    },
+   "major_data_conflict": false,
    "months": 20,
    "most": {
     "data_protection": true,
@@ -1792,6 +1819,7 @@
     "sector_trend": 39.5,
     "supply_chain_signal": 93.6
    },
+   "major_data_conflict": false,
    "months": 34,
    "most": {
     "data_protection": true,
@@ -1858,6 +1886,7 @@
     "sector_trend": 91.9,
     "supply_chain_signal": 89.5
    },
+   "major_data_conflict": false,
    "months": 21,
    "most": {
     "data_protection": true,
@@ -1924,6 +1953,7 @@
     "sector_trend": 84.3,
     "supply_chain_signal": 17.7
    },
+   "major_data_conflict": false,
    "months": 31,
    "most": {
     "data_protection": true,
@@ -1990,6 +2020,7 @@
     "sector_trend": 89.9,
     "supply_chain_signal": 64.7
    },
+   "major_data_conflict": false,
    "months": 43,
    "most": {
     "data_protection": true,
@@ -2069,9 +2100,9 @@
    "epi_suppliers": 65.3,
    "epi_technology": 17.4,
    "epi_turnover": 7.6,
-   "ico": "20007919",
+   "ico": "20007914",
    "key": "B001",
-   "lei": "SYNB0010000000000000",
+   "lei": "SYNB0010000000000089",
    "n_sources": 5,
    "nace": "C11",
    "name": "SYNTHETIC Buyer 001 s.r.o.",
@@ -2083,7 +2114,8 @@
    "synthetic": 1,
    "uci_byproducts": 86.1,
    "uci_capacity_free": 43.7,
-   "uci_storage": 65.6
+   "uci_storage": 65.6,
+   "vat": "CZ20007914"
   },
   {
    "address": "Prumyslova 2, Jihomoravsky",
@@ -2106,9 +2138,9 @@
    "epi_suppliers": 64.5,
    "epi_technology": 71.8,
    "epi_turnover": 89.7,
-   "ico": "20015838",
+   "ico": "20015828",
    "key": "B002",
-   "lei": "SYNB0020000000000000",
+   "lei": "SYNB0020000000000074",
    "n_sources": 5,
    "nace": "C12",
    "name": "SYNTHETIC Buyer 002 s.r.o.",
@@ -2120,7 +2152,8 @@
    "synthetic": 1,
    "uci_byproducts": 62.3,
    "uci_capacity_free": 37.1,
-   "uci_storage": null
+   "uci_storage": null,
+   "vat": "CZ20015828"
   },
   {
    "address": "Prumyslova 3, Moravskoslezsky",
@@ -2143,9 +2176,9 @@
    "epi_suppliers": 54.4,
    "epi_technology": null,
    "epi_turnover": 61.0,
-   "ico": "20023757",
+   "ico": "20023731",
    "key": "B003",
-   "lei": "SYNB0030000000000000",
+   "lei": "SYNB0030000000000059",
    "n_sources": 1,
    "nace": "C13",
    "name": "SYNTHETIC Buyer 003 s.r.o.",
@@ -2157,7 +2190,8 @@
    "synthetic": 1,
    "uci_byproducts": 10.6,
    "uci_capacity_free": 55.4,
-   "uci_storage": 45.3
+   "uci_storage": 45.3,
+   "vat": "CZ20023731"
   },
   {
    "address": "Prumyslova 4, Ustecky",
@@ -2180,9 +2214,9 @@
    "epi_suppliers": null,
    "epi_technology": null,
    "epi_turnover": 12.2,
-   "ico": "20031676",
+   "ico": "20031645",
    "key": "B004",
-   "lei": "SYNB0040000000000000",
+   "lei": "SYNB0040000000000044",
    "n_sources": 1,
    "nace": "C14",
    "name": "SYNTHETIC Buyer 004 s.r.o.",
@@ -2194,7 +2228,8 @@
    "synthetic": 1,
    "uci_byproducts": 65.6,
    "uci_capacity_free": 86.2,
-   "uci_storage": 92.1
+   "uci_storage": 92.1,
+   "vat": "CZ20031645"
   },
   {
    "address": "Prumyslova 5, Praha",
@@ -2217,9 +2252,9 @@
    "epi_suppliers": 38.7,
    "epi_technology": null,
    "epi_turnover": null,
-   "ico": "20039595",
+   "ico": "20039557",
    "key": "B005",
-   "lei": "SYNB0050000000000000",
+   "lei": "SYNB0050000000000029",
    "n_sources": 1,
    "nace": "C15",
    "name": "SYNTHETIC Buyer 005 s.r.o.",
@@ -2231,7 +2266,8 @@
    "synthetic": 1,
    "uci_byproducts": 72.1,
    "uci_capacity_free": 64.1,
-   "uci_storage": 24.4
+   "uci_storage": 24.4,
+   "vat": "CZ20039557"
   },
   {
    "address": "Prumyslova 6, Stredocesky",
@@ -2254,9 +2290,9 @@
    "epi_suppliers": 66.4,
    "epi_technology": 67.6,
    "epi_turnover": 69.3,
-   "ico": "20047514",
+   "ico": "20047461",
    "key": "B006",
-   "lei": "SYNB0060000000000000",
+   "lei": "SYNB0060000000000014",
    "n_sources": 1,
    "nace": "C16",
    "name": "SYNTHETIC Buyer 006 s.r.o.",
@@ -2268,7 +2304,8 @@
    "synthetic": 1,
    "uci_byproducts": 18.6,
    "uci_capacity_free": 84.0,
-   "uci_storage": 60.5
+   "uci_storage": 60.5,
+   "vat": "CZ20047461"
   },
   {
    "address": "Prumyslova 7, Jihomoravsky",
@@ -2291,9 +2328,9 @@
    "epi_suppliers": null,
    "epi_technology": 53.2,
    "epi_turnover": 25.5,
-   "ico": "20055433",
+   "ico": "20055374",
    "key": "B007",
-   "lei": "SYNB0070000000000000",
+   "lei": "SYNB0070000000000096",
    "n_sources": 4,
    "nace": "C17",
    "name": "SYNTHETIC Buyer 007 s.r.o.",
@@ -2305,7 +2342,8 @@
    "synthetic": 1,
    "uci_byproducts": 51.7,
    "uci_capacity_free": 91.2,
-   "uci_storage": 87.8
+   "uci_storage": 87.8,
+   "vat": "CZ20055374"
   },
   {
    "address": "Prumyslova 8, Moravskoslezsky",
@@ -2328,9 +2366,9 @@
    "epi_suppliers": 80.9,
    "epi_technology": 88.4,
    "epi_turnover": 45.3,
-   "ico": "20063352",
+   "ico": "20063288",
    "key": "B008",
-   "lei": "SYNB0080000000000000",
+   "lei": "SYNB0080000000000081",
    "n_sources": 4,
    "nace": "C18",
    "name": "SYNTHETIC Buyer 008 s.r.o.",
@@ -2342,7 +2380,8 @@
    "synthetic": 1,
    "uci_byproducts": 58.6,
    "uci_capacity_free": 8.1,
-   "uci_storage": null
+   "uci_storage": null,
+   "vat": "CZ20063288"
   },
   {
    "address": "Prumyslova 9, Ustecky",
@@ -2365,9 +2404,9 @@
    "epi_suppliers": 15.2,
    "epi_technology": 51.5,
    "epi_turnover": 69.5,
-   "ico": "20071271",
+   "ico": "20071191",
    "key": "B009",
-   "lei": "SYNB0090000000000000",
+   "lei": "SYNB0090000000000066",
    "n_sources": 2,
    "nace": "C19",
    "name": "SYNTHETIC Buyer 009 s.r.o.",
@@ -2379,7 +2418,8 @@
    "synthetic": 1,
    "uci_byproducts": 80.5,
    "uci_capacity_free": 30.9,
-   "uci_storage": 20.8
+   "uci_storage": 20.8,
+   "vat": "CZ20071191"
   },
   {
    "address": "Prumyslova 10, Praha",
@@ -2402,9 +2442,9 @@
    "epi_suppliers": 28.7,
    "epi_technology": 60.1,
    "epi_turnover": 19.4,
-   "ico": "20079190",
+   "ico": "20079109",
    "key": "B010",
-   "lei": "SYNB0100000000000000",
+   "lei": "SYNB0100000000000051",
    "n_sources": 1,
    "nace": "C20",
    "name": "SYNTHETIC Buyer 010 s.r.o.",
@@ -2416,7 +2456,8 @@
    "synthetic": 1,
    "uci_byproducts": 56.3,
    "uci_capacity_free": 74.2,
-   "uci_storage": 53.3
+   "uci_storage": 53.3,
+   "vat": "CZ20079109"
   },
   {
    "address": "Prumyslova 11, Stredocesky",
@@ -2439,9 +2480,9 @@
    "epi_suppliers": 45.8,
    "epi_technology": 12.5,
    "epi_turnover": 53.5,
-   "ico": "20087109",
+   "ico": "20087012",
    "key": "B011",
-   "lei": "SYNB0110000000000000",
+   "lei": "SYNB0110000000000036",
    "n_sources": 3,
    "nace": "C21",
    "name": "SYNTHETIC Buyer 011 s.r.o.",
@@ -2453,7 +2494,8 @@
    "synthetic": 1,
    "uci_byproducts": 58.8,
    "uci_capacity_free": 36.7,
-   "uci_storage": 47.7
+   "uci_storage": 47.7,
+   "vat": "CZ20087012"
   },
   {
    "address": "Prumyslova 12, Jihomoravsky",
@@ -2476,9 +2518,9 @@
    "epi_suppliers": 66.2,
    "epi_technology": 85.9,
    "epi_turnover": 32.6,
-   "ico": "20095028",
+   "ico": "20094922",
    "key": "B012",
-   "lei": "SYNB0120000000000000",
+   "lei": "SYNB0120000000000021",
    "n_sources": 0,
    "nace": "C22",
    "name": "SYNTHETIC Buyer 012 s.r.o.",
@@ -2490,7 +2532,8 @@
    "synthetic": 1,
    "uci_byproducts": 43.6,
    "uci_capacity_free": 5.6,
-   "uci_storage": 90.0
+   "uci_storage": 90.0,
+   "vat": "CZ20094922"
   },
   {
    "address": "Prumyslova 13, Moravskoslezsky",
@@ -2513,9 +2556,9 @@
    "epi_suppliers": 32.7,
    "epi_technology": 73.1,
    "epi_turnover": 7.8,
-   "ico": "20102947",
+   "ico": "20102836",
    "key": "B013",
-   "lei": "SYNB0130000000000000",
+   "lei": "SYNB0130000000000006",
    "n_sources": 1,
    "nace": "C23",
    "name": "SYNTHETIC Buyer 013 s.r.o.",
@@ -2527,7 +2570,8 @@
    "synthetic": 1,
    "uci_byproducts": 46.2,
    "uci_capacity_free": 55.6,
-   "uci_storage": 48.7
+   "uci_storage": 48.7,
+   "vat": "CZ20102836"
   },
   {
    "address": "Prumyslova 14, Ustecky",
@@ -2550,9 +2594,9 @@
    "epi_suppliers": 91.5,
    "epi_technology": 55.5,
    "epi_turnover": 94.6,
-   "ico": "20110866",
+   "ico": "20110740",
    "key": "B014",
-   "lei": "SYNB0140000000000000",
+   "lei": "SYNB0140000000000088",
    "n_sources": 2,
    "nace": "C24",
    "name": "SYNTHETIC Buyer 014 s.r.o.",
@@ -2564,7 +2608,8 @@
    "synthetic": 1,
    "uci_byproducts": 56.9,
    "uci_capacity_free": 50.9,
-   "uci_storage": 28.8
+   "uci_storage": 28.8,
+   "vat": "CZ20110740"
   },
   {
    "address": "Prumyslova 15, Praha",
@@ -2587,9 +2632,9 @@
    "epi_suppliers": 47.8,
    "epi_technology": 66.0,
    "epi_turnover": 8.1,
-   "ico": "20118785",
+   "ico": "20118651",
    "key": "B015",
-   "lei": "SYNB0150000000000000",
+   "lei": "SYNB0150000000000073",
    "n_sources": 3,
    "nace": "C25",
    "name": "SYNTHETIC Buyer 015 s.r.o.",
@@ -2601,7 +2646,8 @@
    "synthetic": 1,
    "uci_byproducts": 80.0,
    "uci_capacity_free": 17.6,
-   "uci_storage": 18.1
+   "uci_storage": 18.1,
+   "vat": "CZ20118651"
   },
   {
    "address": "Prumyslova 16, Stredocesky",
@@ -2624,9 +2670,9 @@
    "epi_suppliers": 61.1,
    "epi_technology": null,
    "epi_turnover": 7.7,
-   "ico": "20126704",
+   "ico": "20126565",
    "key": "B016",
-   "lei": "SYNB0160000000000000",
+   "lei": "SYNB0160000000000058",
    "n_sources": 0,
    "nace": "C26",
    "name": "SYNTHETIC Buyer 016 s.r.o.",
@@ -2638,7 +2684,8 @@
    "synthetic": 1,
    "uci_byproducts": 72.2,
    "uci_capacity_free": 13.4,
-   "uci_storage": 27.0
+   "uci_storage": 27.0,
+   "vat": "CZ20126565"
   },
   {
    "address": "Prumyslova 17, Jihomoravsky",
@@ -2661,9 +2708,9 @@
    "epi_suppliers": 79.9,
    "epi_technology": null,
    "epi_turnover": 87.7,
-   "ico": "20134623",
+   "ico": "20134479",
    "key": "B017",
-   "lei": "SYNB0170000000000000",
+   "lei": "SYNB0170000000000043",
    "n_sources": 4,
    "nace": "C27",
    "name": "SYNTHETIC Buyer 017 s.r.o.",
@@ -2675,7 +2722,8 @@
    "synthetic": 1,
    "uci_byproducts": 53.4,
    "uci_capacity_free": 49.5,
-   "uci_storage": 9.4
+   "uci_storage": 9.4,
+   "vat": "CZ20134479"
   },
   {
    "address": "Prumyslova 18, Moravskoslezsky",
@@ -2698,9 +2746,9 @@
    "epi_suppliers": 90.2,
    "epi_technology": null,
    "epi_turnover": 73.2,
-   "ico": "20142542",
+   "ico": "20142382",
    "key": "B018",
-   "lei": "SYNB0180000000000000",
+   "lei": "SYNB0180000000000028",
    "n_sources": 0,
    "nace": "C28",
    "name": "SYNTHETIC Buyer 018 s.r.o.",
@@ -2712,7 +2760,8 @@
    "synthetic": 1,
    "uci_byproducts": 45.2,
    "uci_capacity_free": null,
-   "uci_storage": 27.9
+   "uci_storage": 27.9,
+   "vat": "CZ20142382"
   },
   {
    "address": "Prumyslova 19, Ustecky",
@@ -2735,9 +2784,9 @@
    "epi_suppliers": 15.6,
    "epi_technology": 44.3,
    "epi_turnover": 28.2,
-   "ico": "20150461",
+   "ico": "20150296",
    "key": "B019",
-   "lei": "SYNB0190000000000000",
+   "lei": "SYNB0190000000000013",
    "n_sources": 1,
    "nace": "C29",
    "name": "SYNTHETIC Buyer 019 s.r.o.",
@@ -2749,7 +2798,8 @@
    "synthetic": 1,
    "uci_byproducts": null,
    "uci_capacity_free": 86.7,
-   "uci_storage": null
+   "uci_storage": null,
+   "vat": "CZ20150296"
   },
   {
    "address": "Prumyslova 20, Praha",
@@ -2772,9 +2822,9 @@
    "epi_suppliers": 45.6,
    "epi_technology": 63.9,
    "epi_turnover": 32.0,
-   "ico": "20158380",
+   "ico": "20158203",
    "key": "B020",
-   "lei": "SYNB0200000000000000",
+   "lei": "SYNB0200000000000095",
    "n_sources": 2,
    "nace": "C30",
    "name": "SYNTHETIC Buyer 020 s.r.o.",
@@ -2786,7 +2836,8 @@
    "synthetic": 1,
    "uci_byproducts": null,
    "uci_capacity_free": 92.1,
-   "uci_storage": null
+   "uci_storage": null,
+   "vat": "CZ20158203"
   },
   {
    "address": "Prumyslova 21, Stredocesky",
@@ -2809,9 +2860,9 @@
    "epi_suppliers": 64.7,
    "epi_technology": 43.2,
    "epi_turnover": 36.7,
-   "ico": "20166299",
+   "ico": "20166117",
    "key": "B021",
-   "lei": "SYNB0210000000000000",
+   "lei": "SYNB0210000000000080",
    "n_sources": 3,
    "nace": "C31",
    "name": "SYNTHETIC Buyer 021 s.r.o.",
@@ -2823,7 +2874,8 @@
    "synthetic": 1,
    "uci_byproducts": 6.8,
    "uci_capacity_free": 86.9,
-   "uci_storage": 78.6
+   "uci_storage": 78.6,
+   "vat": "CZ20166117"
   },
   {
    "address": "Prumyslova 22, Jihomoravsky",
@@ -2846,9 +2898,9 @@
    "epi_suppliers": null,
    "epi_technology": 19.6,
    "epi_turnover": 43.9,
-   "ico": "20174218",
+   "ico": "20174021",
    "key": "B022",
-   "lei": "SYNB0220000000000000",
+   "lei": "SYNB0220000000000065",
    "n_sources": 3,
    "nace": "C32",
    "name": "SYNTHETIC Buyer 022 s.r.o.",
@@ -2860,7 +2912,8 @@
    "synthetic": 1,
    "uci_byproducts": 47.3,
    "uci_capacity_free": 66.9,
-   "uci_storage": 94.1
+   "uci_storage": 94.1,
+   "vat": "CZ20174021"
   },
   {
    "address": "Prumyslova 23, Moravskoslezsky",
@@ -2883,9 +2936,9 @@
    "epi_suppliers": 44.2,
    "epi_technology": 84.8,
    "epi_turnover": 75.1,
-   "ico": "20182137",
+   "ico": "20181931",
    "key": "B023",
-   "lei": "SYNB0230000000000000",
+   "lei": "SYNB0230000000000050",
    "n_sources": 4,
    "nace": "C10",
    "name": "SYNTHETIC Buyer 023 s.r.o.",
@@ -2897,7 +2950,8 @@
    "synthetic": 1,
    "uci_byproducts": 6.5,
    "uci_capacity_free": 78.4,
-   "uci_storage": null
+   "uci_storage": null,
+   "vat": "CZ20181931"
   },
   {
    "address": "Prumyslova 24, Ustecky",
@@ -2920,9 +2974,9 @@
    "epi_suppliers": 56.4,
    "epi_technology": 39.5,
    "epi_turnover": 45.3,
-   "ico": "20190056",
+   "ico": "20189842",
    "key": "B024",
-   "lei": "SYNB0240000000000000",
+   "lei": "SYNB0240000000000035",
    "n_sources": 3,
    "nace": "C11",
    "name": "SYNTHETIC Buyer 024 s.r.o.",
@@ -2934,7 +2988,8 @@
    "synthetic": 1,
    "uci_byproducts": 30.8,
    "uci_capacity_free": 20.5,
-   "uci_storage": 89.9
+   "uci_storage": 89.9,
+   "vat": "CZ20189842"
   },
   {
    "address": "Prumyslova 25, Praha",
@@ -2957,9 +3012,9 @@
    "epi_suppliers": 73.1,
    "epi_technology": 86.3,
    "epi_turnover": 22.9,
-   "ico": "20197975",
+   "ico": "20197756",
    "key": "B025",
-   "lei": "SYNB0250000000000000",
+   "lei": "SYNB0250000000000020",
    "n_sources": 5,
    "nace": "C12",
    "name": "SYNTHETIC Buyer 025 s.r.o.",
@@ -2971,7 +3026,8 @@
    "synthetic": 1,
    "uci_byproducts": 92.1,
    "uci_capacity_free": 59.4,
-   "uci_storage": 58.2
+   "uci_storage": 58.2,
+   "vat": "CZ20197756"
   },
   {
    "address": "Prumyslova 26, Stredocesky",
@@ -2994,9 +3050,9 @@
    "epi_suppliers": 34.2,
    "epi_technology": 80.3,
    "epi_turnover": 39.5,
-   "ico": "20205894",
+   "ico": "20205660",
    "key": "B026",
-   "lei": "SYNB0260000000000000",
+   "lei": "SYNB0260000000000005",
    "n_sources": 4,
    "nace": "C13",
    "name": "SYNTHETIC Buyer 026 s.r.o.",
@@ -3008,7 +3064,8 @@
    "synthetic": 1,
    "uci_byproducts": 44.4,
    "uci_capacity_free": 7.7,
-   "uci_storage": 75.5
+   "uci_storage": 75.5,
+   "vat": "CZ20205660"
   },
   {
    "address": "Prumyslova 27, Jihomoravsky",
@@ -3031,9 +3088,9 @@
    "epi_suppliers": 22.9,
    "epi_technology": 34.2,
    "epi_turnover": 61.4,
-   "ico": "20213813",
+   "ico": "20213573",
    "key": "B027",
-   "lei": "SYNB0270000000000000",
+   "lei": "SYNB0270000000000087",
    "n_sources": 0,
    "nace": "C14",
    "name": "SYNTHETIC Buyer 027 s.r.o.",
@@ -3045,7 +3102,8 @@
    "synthetic": 1,
    "uci_byproducts": 92.5,
    "uci_capacity_free": 75.5,
-   "uci_storage": 21.7
+   "uci_storage": 21.7,
+   "vat": "CZ20213573"
   },
   {
    "address": "Prumyslova 28, Moravskoslezsky",
@@ -3068,9 +3126,9 @@
    "epi_suppliers": 54.8,
    "epi_technology": 89.8,
    "epi_turnover": 73.7,
-   "ico": "20221732",
+   "ico": "20221487",
    "key": "B028",
-   "lei": "SYNB0280000000000000",
+   "lei": "SYNB0280000000000072",
    "n_sources": 5,
    "nace": "C15",
    "name": "SYNTHETIC Buyer 028 s.r.o.",
@@ -3082,7 +3140,8 @@
    "synthetic": 1,
    "uci_byproducts": 52.4,
    "uci_capacity_free": 35.7,
-   "uci_storage": 65.9
+   "uci_storage": 65.9,
+   "vat": "CZ20221487"
   },
   {
    "address": "Prumyslova 29, Ustecky",
@@ -3105,9 +3164,9 @@
    "epi_suppliers": 62.0,
    "epi_technology": 46.2,
    "epi_turnover": 88.5,
-   "ico": "20229651",
+   "ico": "20229399",
    "key": "B029",
-   "lei": "SYNB0290000000000000",
+   "lei": "SYNB0290000000000057",
    "n_sources": 1,
    "nace": "C16",
    "name": "SYNTHETIC Buyer 029 s.r.o.",
@@ -3119,7 +3178,8 @@
    "synthetic": 1,
    "uci_byproducts": 74.7,
    "uci_capacity_free": 54.6,
-   "uci_storage": 87.4
+   "uci_storage": 87.4,
+   "vat": "CZ20229399"
   },
   {
    "address": "Prumyslova 30, Praha",
@@ -3142,9 +3202,9 @@
    "epi_suppliers": 23.0,
    "epi_technology": 75.0,
    "epi_turnover": 12.5,
-   "ico": "20237570",
+   "ico": "20237308",
    "key": "B030",
-   "lei": "SYNB0300000000000000",
+   "lei": "SYNB0300000000000042",
    "n_sources": 0,
    "nace": "C17",
    "name": "SYNTHETIC Buyer 030 s.r.o.",
@@ -3156,7 +3216,8 @@
    "synthetic": 1,
    "uci_byproducts": 90.9,
    "uci_capacity_free": 32.2,
-   "uci_storage": 12.5
+   "uci_storage": 12.5,
+   "vat": "CZ20237308"
   },
   {
    "address": "Prumyslova 1, Stredocesky",
@@ -3179,9 +3240,9 @@
    "epi_suppliers": 76.1,
    "epi_technology": 15.2,
    "epi_turnover": 11.9,
-   "ico": "20507919",
+   "ico": "25007912",
    "key": "S001",
-   "lei": "SYNS0010000000000000",
+   "lei": "SYNS0010000000000005",
    "n_sources": 5,
    "nace": "C11",
    "name": "SYNTHETIC Supplier 001 s.r.o.",
@@ -3193,7 +3254,8 @@
    "synthetic": 1,
    "uci_byproducts": 44.0,
    "uci_capacity_free": 38.6,
-   "uci_storage": 11.3
+   "uci_storage": 11.3,
+   "vat": "CZ25007912"
   },
   {
    "address": "Prumyslova 2, Jihomoravsky",
@@ -3216,9 +3278,9 @@
    "epi_suppliers": 62.2,
    "epi_technology": 77.2,
    "epi_turnover": 58.6,
-   "ico": "20515838",
+   "ico": "25015826",
    "key": "S002",
-   "lei": "SYNS0020000000000000",
+   "lei": "SYNS0020000000000087",
    "n_sources": 4,
    "nace": "C12",
    "name": "SYNTHETIC Supplier 002 s.r.o.",
@@ -3230,7 +3292,8 @@
    "synthetic": 1,
    "uci_byproducts": 15.4,
    "uci_capacity_free": 9.9,
-   "uci_storage": 74.5
+   "uci_storage": 74.5,
+   "vat": "CZ25015826"
   },
   {
    "address": "Prumyslova 3, Moravskoslezsky",
@@ -3253,9 +3316,9 @@
    "epi_suppliers": 9.1,
    "epi_technology": null,
    "epi_turnover": 38.5,
-   "ico": "20523757",
+   "ico": "25023730",
    "key": "S003",
-   "lei": "SYNS0030000000000000",
+   "lei": "SYNS0030000000000072",
    "n_sources": 4,
    "nace": "C13",
    "name": "SYNTHETIC Supplier 003 s.r.o.",
@@ -3267,7 +3330,8 @@
    "synthetic": 1,
    "uci_byproducts": 6.3,
    "uci_capacity_free": null,
-   "uci_storage": 40.1
+   "uci_storage": 40.1,
+   "vat": "CZ25023730"
   },
   {
    "address": "Prumyslova 4, Ustecky",
@@ -3290,9 +3354,9 @@
    "epi_suppliers": 38.1,
    "epi_technology": 70.5,
    "epi_turnover": 28.9,
-   "ico": "20531676",
+   "ico": "25031643",
    "key": "S004",
-   "lei": "SYNS0040000000000000",
+   "lei": "SYNS0040000000000057",
    "n_sources": 0,
    "nace": "C14",
    "name": "SYNTHETIC Supplier 004 s.r.o.",
@@ -3304,7 +3368,8 @@
    "synthetic": 1,
    "uci_byproducts": 11.3,
    "uci_capacity_free": 80.5,
-   "uci_storage": 55.8
+   "uci_storage": 55.8,
+   "vat": "CZ25031643"
   },
   {
    "address": "Prumyslova 5, Praha",
@@ -3327,9 +3392,9 @@
    "epi_suppliers": 64.8,
    "epi_technology": 14.8,
    "epi_turnover": 31.2,
-   "ico": "20539595",
+   "ico": "25039555",
    "key": "S005",
-   "lei": "SYNS0050000000000000",
+   "lei": "SYNS0050000000000042",
    "n_sources": 2,
    "nace": "C15",
    "name": "SYNTHETIC Supplier 005 s.r.o.",
@@ -3341,7 +3406,8 @@
    "synthetic": 1,
    "uci_byproducts": 68.7,
    "uci_capacity_free": 76.7,
-   "uci_storage": 64.2
+   "uci_storage": 64.2,
+   "vat": "CZ25039555"
   },
   {
    "address": "Prumyslova 6, Stredocesky",
@@ -3364,9 +3430,9 @@
    "epi_suppliers": 39.1,
    "epi_technology": 39.6,
    "epi_turnover": 6.3,
-   "ico": "20547514",
+   "ico": "25047469",
    "key": "S006",
-   "lei": "SYNS0060000000000000",
+   "lei": "SYNS0060000000000027",
    "n_sources": 4,
    "nace": "C16",
    "name": "SYNTHETIC Supplier 006 s.r.o.",
@@ -3378,7 +3444,8 @@
    "synthetic": 1,
    "uci_byproducts": 42.1,
    "uci_capacity_free": 84.0,
-   "uci_storage": 9.7
+   "uci_storage": 9.7,
+   "vat": "CZ25047469"
   },
   {
    "address": "Prumyslova 7, Jihomoravsky",
@@ -3401,9 +3468,9 @@
    "epi_suppliers": 83.2,
    "epi_technology": null,
    "epi_turnover": 9.3,
-   "ico": "20555433",
+   "ico": "25055372",
    "key": "S007",
-   "lei": "SYNS0070000000000000",
+   "lei": "SYNS0070000000000012",
    "n_sources": 4,
    "nace": "C17",
    "name": "SYNTHETIC Supplier 007 s.r.o.",
@@ -3415,7 +3482,8 @@
    "synthetic": 1,
    "uci_byproducts": 64.1,
    "uci_capacity_free": 28.0,
-   "uci_storage": 79.1
+   "uci_storage": 79.1,
+   "vat": "CZ25055372"
   },
   {
    "address": "Prumyslova 8, Moravskoslezsky",
@@ -3438,9 +3506,9 @@
    "epi_suppliers": 19.0,
    "epi_technology": 45.9,
    "epi_turnover": 21.5,
-   "ico": "20563352",
+   "ico": "25063286",
    "key": "S008",
-   "lei": "SYNS0080000000000000",
+   "lei": "SYNS0080000000000094",
    "n_sources": 4,
    "nace": "C18",
    "name": "SYNTHETIC Supplier 008 s.r.o.",
@@ -3452,7 +3520,8 @@
    "synthetic": 1,
    "uci_byproducts": 59.1,
    "uci_capacity_free": 35.2,
-   "uci_storage": 53.3
+   "uci_storage": 53.3,
+   "vat": "CZ25063286"
   },
   {
    "address": "Prumyslova 9, Ustecky",
@@ -3475,9 +3544,9 @@
    "epi_suppliers": 26.1,
    "epi_technology": 69.6,
    "epi_turnover": 76.3,
-   "ico": "20571271",
+   "ico": "25071190",
    "key": "S009",
-   "lei": "SYNS0090000000000000",
+   "lei": "SYNS0090000000000079",
    "n_sources": 5,
    "nace": "C19",
    "name": "SYNTHETIC Supplier 009 s.r.o.",
@@ -3489,7 +3558,8 @@
    "synthetic": 1,
    "uci_byproducts": null,
    "uci_capacity_free": 15.8,
-   "uci_storage": null
+   "uci_storage": null,
+   "vat": "CZ25071190"
   },
   {
    "address": "Prumyslova 10, Praha",
@@ -3512,9 +3582,9 @@
    "epi_suppliers": 53.7,
    "epi_technology": 32.9,
    "epi_turnover": 88.8,
-   "ico": "20579190",
+   "ico": "25079107",
    "key": "S010",
-   "lei": "SYNS0100000000000000",
+   "lei": "SYNS0100000000000064",
    "n_sources": 0,
    "nace": "C20",
    "name": "SYNTHETIC Supplier 010 s.r.o.",
@@ -3526,7 +3596,8 @@
    "synthetic": 1,
    "uci_byproducts": 6.6,
    "uci_capacity_free": 44.2,
-   "uci_storage": 92.0
+   "uci_storage": 92.0,
+   "vat": "CZ25079107"
   },
   {
    "address": "Prumyslova 11, Stredocesky",
@@ -3549,9 +3620,9 @@
    "epi_suppliers": 93.5,
    "epi_technology": 68.9,
    "epi_turnover": 32.2,
-   "ico": "20587109",
+   "ico": "25087011",
    "key": "S011",
-   "lei": "SYNS0110000000000000",
+   "lei": "SYNS0110000000000049",
    "n_sources": 3,
    "nace": "C21",
    "name": "SYNTHETIC Supplier 011 s.r.o.",
@@ -3563,7 +3634,8 @@
    "synthetic": 1,
    "uci_byproducts": 75.8,
    "uci_capacity_free": null,
-   "uci_storage": 39.5
+   "uci_storage": 39.5,
+   "vat": "CZ25087011"
   },
   {
    "address": "Prumyslova 12, Jihomoravsky",
@@ -3586,9 +3658,9 @@
    "epi_suppliers": 62.4,
    "epi_technology": 7.2,
    "epi_turnover": 54.8,
-   "ico": "20595028",
+   "ico": "25094921",
    "key": "S012",
-   "lei": "SYNS0120000000000000",
+   "lei": "SYNS0120000000000034",
    "n_sources": 0,
    "nace": "C22",
    "name": "SYNTHETIC Supplier 012 s.r.o.",
@@ -3600,7 +3672,8 @@
    "synthetic": 1,
    "uci_byproducts": 55.0,
    "uci_capacity_free": 15.6,
-   "uci_storage": 25.0
+   "uci_storage": 25.0,
+   "vat": "CZ25094921"
   },
   {
    "address": "Prumyslova 1, Stredocesky",
@@ -3623,9 +3696,9 @@
    "epi_suppliers": 65.3,
    "epi_technology": 17.4,
    "epi_turnover": 7.6,
-   "ico": "20007919",
+   "ico": "20007914",
    "key": "B031",
-   "lei": "SYNB0010000000000000",
+   "lei": "SYNB0010000000000089",
    "n_sources": 5,
    "nace": "C11",
    "name": "SYNTHETIC Buyer 001, s.r.o.",
@@ -3637,7 +3710,8 @@
    "synthetic": 1,
    "uci_byproducts": 86.1,
    "uci_capacity_free": 43.7,
-   "uci_storage": 65.6
+   "uci_storage": 65.6,
+   "vat": "CZ20007914"
   },
   {
    "address": "PRUMYSLOVA 2, JIHOMORAVSKY",
@@ -3660,9 +3734,9 @@
    "epi_suppliers": 64.5,
    "epi_technology": 71.8,
    "epi_turnover": 89.7,
-   "ico": "20015838",
+   "ico": "20015828",
    "key": "B032",
-   "lei": "SYNB0020000000000000",
+   "lei": "SYNB0020000000000074",
    "n_sources": 5,
    "nace": "C12",
    "name": "SYNTHETIC Buyer 002 s.r.o.",
@@ -3674,7 +3748,8 @@
    "synthetic": 1,
    "uci_byproducts": 62.3,
    "uci_capacity_free": 37.1,
-   "uci_storage": null
+   "uci_storage": null,
+   "vat": "CZ20015828"
   },
   {
    "address": "Prumyslova 3, Moravskoslezsky",
@@ -3697,7 +3772,7 @@
    "epi_suppliers": 54.4,
    "epi_technology": null,
    "epi_turnover": 61.0,
-   "ico": "20023758",
+   "ico": "20023740",
    "key": "B033",
    "lei": null,
    "n_sources": 1,
@@ -3711,7 +3786,8 @@
    "synthetic": 1,
    "uci_byproducts": 10.6,
    "uci_capacity_free": 55.4,
-   "uci_storage": 45.3
+   "uci_storage": 45.3,
+   "vat": "CZ20023740"
   }
  ],
  "products": [

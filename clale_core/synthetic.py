@@ -11,6 +11,7 @@ import sys
 import numpy as np
 
 from . import rhe
+from .normalize import ico_with_check, lei_with_check
 from .scoring import ALL_FEATURES
 
 REGIONS = ("Praha", "Stredocesky", "Jihomoravsky", "Moravskoslezsky", "Ustecky")
@@ -42,8 +43,8 @@ def build(seed: int = 11) -> dict:
 
     def company(key, role, i):
         e = {"key": key, "role": role, "name": f"SYNTHETIC {role.title()} {i:03d} s.r.o.",
-             "ico": f"{20_000_000 + i * 7919 + (0 if role == 'buyer' else 500_000)}",
-             "lei": f"SYN{key.replace('-', '')}".ljust(20, "0")[:20],
+             "ico": ico_with_check(f"{2_000_000 + i * 791 + (0 if role == 'buyer' else 500_000)}"),
+             "lei": lei_with_check(f"SYN{key.replace('-', '')}".ljust(18, "0")[:18]),
              "address": f"Prumyslova {i}, {REGIONS[i % len(REGIONS)]}", "region": REGIONS[i % len(REGIONS)],
              "nace": f"C{10 + i % 23}", "parent": f"GRP-{i % 9}", "domain": f"{key.lower()}.example",
              "synthetic": 1}
@@ -92,8 +93,13 @@ def build(seed: int = 11) -> dict:
     entities.append({**b2, "key": "B032", "address": b2["address"].upper()})
     # konflikt: vše stejné jako B003, ale jiné IČO → nesmí se sloučit
     b3 = next(e for e in entities if e["key"] == "B003")
-    entities.append({**b3, "key": "B033", "ico": str(int(b3["ico"]) + 1), "lei": None})
+    entities.append({**b3, "key": "B033", "ico": ico_with_check(str(int(b3["ico"][:7]) + 1)), "lei": None})
     buyer_signals["B033"] = buyer_signals_for(33)
+    for e in entities:  # DIČ právnické osoby = CZ + IČO
+        e["vat"] = f"CZ{e['ico']}"
+    # zásadní datový konflikt (RHE 1.1, oddíl IX): zdroje si odporují v podstatných údajích → BLOCKED
+    for k, sig in buyer_signals.items():
+        sig["major_data_conflict"] = k == "B007"
     return {"source": SOURCE, "regulations": REGULATIONS, "products": products, "entities": entities,
             "buyer_signals": buyer_signals, "supplier_offers": offers}
 

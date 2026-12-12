@@ -22,3 +22,24 @@ python -m clale_core.cycle --db clale.db --input data/SYNTHETIC/   # 7 radarů d
   B001 a B002 a sloučí se; B033 má stejné údaje jako B003, ale jiné IČO, a sloučit se nesmí), takže po
   sjednocení vznikne 31 odběratelů. Dále 12 dodavatelů a 3 předpisy (EED, PPWR, CBAM).
 - Příležitost s právním STOP se do mapy příležitostí nedostane, je jen v `audit/stopped_opportunities.csv`.
+
+## T-001 v3: RHE 1.1 nad PostgreSQL (Etapa 1 + prioritizace)
+
+```bash
+pip install -r requirements.txt            # numpy, pytest, psycopg[binary]
+# lokální PostgreSQL 16 přes unixový socket; DSN lze změnit proměnnou CLALE_DSN nebo --dsn
+python -m clale_core.ciod --input data/SYNTHETIC/ --out reports/
+python -m pytest -q
+```
+
+- `migrations/001_init.sql`: 17 tabulek z oddílů II–V RHE 1.1. PostGIS a pgvector v prostředí nejsou, proto chybí
+  sloupec `entity_locations.coordinates` (náhradní typ se nevymýšlí). Přidané sloupce: `demand_predictions.riec_status`,
+  `supplier_capacity_assertions.capacity_class`, `opportunities.activation_priority` a `priority_band`.
+- Databáze sama hlídá: `source_records` jen přibývá (UPDATE, DELETE i TRUNCATE odmítne), predikce nikdy nemá stav
+  VERIFIED, CONFIRMED expozice jen s ověřeným důkazem působnosti téže firmy a téhož předpisu, C2 jen s potvrzením
+  dodavatele, AP ≤ EOS, pásmo odpovídá AP a BLOCKED nikdy není v P1–P5.
+- EOS = 0,20 FDI + 0,15 EPI + 0,15 RIS + 0,15 EGI + 0,15 SNS + 0,10 PFS + 0,10 SCS; AP = EOS × OPC / 100; pásma P1–P5.
+  Právní STOP nebo zásadní datový konflikt = BLOCKED bez ohledu na AP.
+- Výstup: `reports/opportunities/RHE-CZ-*.md|json` (Economic Opportunity Report z oddílu XII se stopou ke
+  konkrétním source_records), `company_opportunity_radar.csv` seřazený podle AP, `entity_resolution_audit.csv`.
+- Řádky mají UUID v5 z přirozeného klíče, takže stejný vstup dá stejnou databázi i reporty a opakovaný běh nic nezdvojí.
