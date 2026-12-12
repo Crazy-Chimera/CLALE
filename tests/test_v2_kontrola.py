@@ -213,7 +213,8 @@ def test_n6_opportunity_scores_and_confidence_in_range(con):
 
 @pytest.mark.parametrize("missing", ["valid_from", "evidence_key"])
 def test_n7_relationship_needs_validity_and_evidence(con, missing):
-    prov = dict(P, valid_from="2026-12-12")
+    # jinak platný záznam (i se stavem ověření), chybí jen testované pole
+    prov = dict(P, valid_from="2026-12-12", verification_status="PREDICTED")
     cols = dict(source_key="S001", target_key="B004", relationship_type="SUPPLIES_TO", confidence=50.0,
                 label="PREDICTED", evidence_key="EV-B004")
     if missing == "valid_from":

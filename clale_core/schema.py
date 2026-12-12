@@ -121,7 +121,8 @@ def ddl() -> str:
         if name == "entity_relationships":
             rt = ", ".join(f"'{t}'" for t in RELATIONSHIP_TYPES)
             checks += f",\n  CHECK (relationship_type IN ({rt}))"
-            checks += (f",\n  CHECK ({_has_value('evidence_key')} AND valid_from GLOB '{DATE_GLOB}'"
+            checks += (f",\n  CHECK ({_has_value('evidence_key')} AND valid_from IS NOT NULL"
+                       f" AND valid_from GLOB '{DATE_GLOB}'"
                        " AND verification_status IS NOT NULL)")
         if name == "supplier_capacities":
             checks += ",\n  CHECK (capacity_class IN ('NONE', 'C0', 'C1', 'C2'))"
