@@ -329,3 +329,59 @@ def test_acceptance_cli_reports(tmp_path, pg_db):
     rows = list(csv.DictReader((tmp_path / "rep" / "company_opportunity_radar.csv").open(encoding="utf-8")))
     open_rows = [float(r["AP"]) for r in rows if r["band"] != "BLOCKED"]
     assert open_rows == sorted(open_rows, reverse=True)
+
+
+# --- 1. kolo Kontrolora v3 ---------------------------------------------------------------------
+def _confirmed(con):
+    return _one(con, """SELECT x.*, e.id AS scope_id FROM entity_regulatory_exposure x
+        JOIN evidence_records e ON e.id = ANY(x.evidence_ids) AND e.evidence_type = 'regulation_scope'
+        WHERE x.regulatory_status = 'CONFIRMED' LIMIT 1""")
+
+
+@pytest.mark.parametrize("sql", [
+    "UPDATE evidence_records SET verification_status = 'REJECTED' WHERE id = %(ev)s",
+    "DELETE FROM evidence_records WHERE id = %(ev)s",
+    "UPDATE evidence_records SET entity_id = (SELECT id FROM entities WHERE id <> entity_id LIMIT 1) WHERE id = %(ev)s",
+    "UPDATE regulatory_rules SET regulation_id = (SELECT id FROM regulations WHERE id <> regulation_id LIMIT 1) "
+    "WHERE id = %(rule)s",
+    "UPDATE regulations SET legal_reference = 'X' WHERE id = (SELECT regulation_id FROM regulatory_rules "
+    "WHERE id = %(rule)s)",
+])
+def test_k1_b1_confirmed_evidence_cannot_change_afterwards(ran, sql):
+    con, _ = ran
+    c = _confirmed(con)
+    with pytest.raises(psycopg.Error, match="history"):
+        con.execute(sql, {"ev": c["scope_id"], "rule": c["rule_id"]})
+    con.rollback()
+
+
+def test_k1_b2_scope_of_regulation_with_longer_reference_refused(ran):
+    con, _ = ran
+    c = _confirmed(con)
+    ref = _one(con, """SELECT r.legal_reference FROM regulatory_rules rr JOIN regulations r ON r.id = rr.regulation_id
+        WHERE rr.id = %s""", (c["rule_id"],))["legal_reference"]
+    prefix = ref.rsplit(" ", 1)[0]  # např. "Directive (EU)" je slovní předponou "Directive (EU) 2023/1791"
+    reg = _one(con, "INSERT INTO regulations (legal_reference) VALUES (%s) RETURNING id", (prefix,))["id"]
+    rule = _one(con, "INSERT INTO regulatory_rules (regulation_id) VALUES (%s) RETURNING id", (reg,))["id"]
+    with pytest.raises(psycopg.Error, match="evidence"):
+        con.execute("""INSERT INTO entity_regulatory_exposure (entity_id, rule_id, regulatory_status, evidence_ids)
+            VALUES (%s, %s, 'CONFIRMED', %s)""", (c["entity_id"], rule, [c["scope_id"]]))
+    con.rollback()
+
+
+def test_k1_b3_db_refuses_ap_above_eos_by_a_cent(ran):
+    con, _ = ran
+    o = _one(con, "SELECT id FROM opportunities WHERE priority_band <> 'BLOCKED' LIMIT 1")
+    with pytest.raises(psycopg.Error):
+        con.execute("""UPDATE opportunities SET opportunity_priority_score = 50, confidence = 100,
+            activation_priority = 50.01, priority_band = 'P3' WHERE id = %s""", (o["id"],))
+    con.rollback()
+
+
+@pytest.mark.parametrize("table", ["demand_predictions", "entity_relationships"])
+def test_k1_d1_null_inside_evidence_ids_refused(ran, table):
+    con, _ = ran
+    row = _one(con, f"SELECT id FROM {table} LIMIT 1")
+    with pytest.raises(psycopg.Error):
+        con.execute(f"UPDATE {table} SET evidence_ids = '{{NULL}}' WHERE id = %s", (row["id"],))
+    con.rollback()

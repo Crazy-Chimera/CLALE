@@ -3,7 +3,17 @@
 --   * PostGIS a pgvector v prostředí nejsou: entity_locations.coordinates je vynechán.
 --   * přidané sloupce: demand_predictions.riec_status, supplier_capacity_assertions.capacity_class,
 --     opportunities.eos / activation_priority / priority_band (oddíl IX).
---   * přidané CHECK a triggery hlídají invarianty 1–7 zadání v databázi, ne jen v pipeline.
+--   * přidané CHECK a triggery hlídají invarianty 1–7 zadání v databázi, ne jen v pipeline. Kvůli nim jsou
+--     navíc NOT NULL: source_records.source_id, evidence_records.source_record_id / evidence_type / claim /
+--     verification_status, regulatory_rules.regulation_id, entity_regulatory_exposure.entity_id / rule_id /
+--     regulatory_status, demand_predictions.entity_id / evidence_ids / model_version, supplier_offers a
+--     supplier_capacity_assertions (dodavatel a produkt), opportunities (entita, EOS, OPC, stav),
+--     entity_relationships (subjekty, typ, stav ověření, evidence_ids, valid_from).
+--   * výčty hodnot: identifier_type (ico, vat, lei, eori, national), stavy RIEC, regulatorní stav,
+--     relationship_type (11 typů vazeb z RHE 1.0), capacity_class, priority_band, equilibrium_status.
+--   * evidence_records jde stejně jako source_records jen zapisovat (důkaz CONFIRMED nejde dodatečně změnit),
+--     u regulations a regulatory_rules nejde změnit legal_reference a regulation_id.
+-- Typy sloupců ze specifikace se nemění.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- povinné textové pole: NOT NULL a aspoň jeden znak [0-9A-Za-z] (bílé znaky včetně Unicode nestačí)
@@ -106,6 +116,11 @@ CREATE TABLE evidence_records (
         ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+-- Invariant 3 a 6: důkaz, o který se opírá CONFIRMED nebo report, nejde dodatečně změnit ani smazat.
+CREATE TRIGGER evidence_records_no_update BEFORE UPDATE OR DELETE ON evidence_records
+    FOR EACH ROW EXECUTE FUNCTION forbid_change();
+CREATE TRIGGER evidence_records_no_truncate BEFORE TRUNCATE ON evidence_records
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
 
 CREATE TABLE regulations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -136,6 +151,18 @@ CREATE TABLE regulatory_rules (
     legal_review_status TEXT
 );
 
+-- Identita předpisu a vazba pravidla na předpis se nemění (CONFIRMED expozice by jinak ukazovala na jiný předpis).
+CREATE FUNCTION forbid_identity_change() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'history: % identity columns are immutable', TG_TABLE_NAME;
+END $$;
+CREATE TRIGGER regulations_identity BEFORE UPDATE OF legal_reference ON regulations
+    FOR EACH ROW WHEN (OLD.legal_reference IS DISTINCT FROM NEW.legal_reference)
+    EXECUTE FUNCTION forbid_identity_change();
+CREATE TRIGGER regulatory_rules_identity BEFORE UPDATE OF regulation_id ON regulatory_rules
+    FOR EACH ROW WHEN (OLD.regulation_id IS DISTINCT FROM NEW.regulation_id)
+    EXECUTE FUNCTION forbid_identity_change();
+
 CREATE TABLE entity_regulatory_exposure (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_id UUID NOT NULL REFERENCES entities(id),
@@ -162,8 +189,8 @@ BEGIN
                          AND e.entity_id = NEW.entity_id
                          AND e.evidence_type = 'regulation_scope'
                          AND e.verification_status = 'VERIFIED'
-                         AND left(e.claim, length('regulation scope: ' || ref || ' '))
-                             = 'regulation scope: ' || ref || ' ') THEN
+                         AND left(e.claim, length('regulation scope: ' || ref || ' applies to '))
+                             = 'regulation scope: ' || ref || ' applies to ') THEN
             RAISE EXCEPTION 'evidence: CONFIRMED exposure without verified scope evidence of the same entity and regulation';
         END IF;
     END IF;
@@ -183,7 +210,7 @@ CREATE TABLE demand_predictions (
     estimated_value_max NUMERIC(18,2) CHECK (estimated_value_max >= estimated_value_min),
     currency CHAR(3),
     confidence NUMERIC(5,2) CHECK (in_unit(confidence)),
-    evidence_ids UUID[] NOT NULL CHECK (cardinality(evidence_ids) > 0),
+    evidence_ids UUID[] NOT NULL CHECK (cardinality(evidence_ids) > 0 AND array_position(evidence_ids, NULL) IS NULL),
     model_version TEXT NOT NULL CHECK (has_value(model_version)),
     prediction_date TIMESTAMPTZ DEFAULT NOW(),
     actual_outcome TEXT,
@@ -267,8 +294,8 @@ CREATE TABLE opportunities (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     activation_priority NUMERIC(5,2) NOT NULL CHECK (in_unit(activation_priority)),
     priority_band TEXT NOT NULL CHECK (priority_band IN ('P1', 'P2', 'P3', 'P4', 'P5', 'BLOCKED')),
-    -- invariant 7: AP ≤ EOS (tolerance na zaokrouhlení NUMERIC(5,2))
-    CHECK (activation_priority <= opportunity_priority_score + 0.01),
+    -- invariant 7: AP ≤ EOS přesně (pipeline počítá AP ze zaokrouhleného EOS)
+    CHECK (activation_priority <= opportunity_priority_score),
     -- invariant 4: BLOCKED příležitost nikdy v P1–P5 a naopak
     CHECK ((equilibrium_status = 'BLOCKED') = (priority_band = 'BLOCKED')),
     -- pásmo musí odpovídat AP (oddíl IX)
@@ -288,7 +315,7 @@ CREATE TABLE entity_relationships (
     confidence NUMERIC(5,2) CHECK (in_unit(confidence)),
     verification_status TEXT NOT NULL CHECK (verification_status IN
         ('VERIFIED', 'PARTIALLY_VERIFIED', 'PREDICTED', 'UNVERIFIED', 'REJECTED')),
-    evidence_ids UUID[] NOT NULL CHECK (cardinality(evidence_ids) > 0),
+    evidence_ids UUID[] NOT NULL CHECK (cardinality(evidence_ids) > 0 AND array_position(evidence_ids, NULL) IS NULL),
     valid_from TIMESTAMPTZ NOT NULL,
     valid_to TIMESTAMPTZ,
     CHECK (valid_to IS NULL OR valid_to >= valid_from)
