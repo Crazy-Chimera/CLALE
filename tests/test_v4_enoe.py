@@ -214,7 +214,9 @@ def test_ado_dagi_drops_with_incompatibility():
     m[3]["legal_ok"] = False
     r = enoe.ado(m, ADO["tiers"])
     assert r["DAgI"] < base
-    assert r["excluded_members"] == ["Firma A"] and r["total_quantity"] == 80
+    assert r["excluded_members"] == [{"member": "Firma A", "reason": "category"},
+                                     {"member": "Firma D", "reason": "legal"}]
+    assert r["total_quantity"] == 70 and "Firma D" not in r["members"]
 
 
 # --- MOST, NNV, Φ (oddíly VII–IX) -------------------------------------------------------------------
@@ -307,10 +309,10 @@ def _ids(con, nid, buyer, supplier):
 def test_db_inv10_refuses_allocation_over_forbidden_edge(pg_db):
     nid, _ = _stored(pg_db)
     b, s = _ids(pg_db, nid, "B001", "S001")
-    pg_db.execute("""INSERT INTO network_allocations (network_id, buyer_id, supplier_id, product_category,
-        time_period, allocated_quantity, estimated_cost, risk_score) VALUES (%s,%s,%s,'energeticke_uspory',
-        '2027H1', 1, 1, 1)""", (nid, b, s))
     with pytest.raises(psycopg.Error, match="legally allowed"):
+        pg_db.execute("""INSERT INTO network_allocations (network_id, buyer_id, supplier_id, product_category,
+            time_period, allocated_quantity, estimated_cost, risk_score) VALUES (%s,%s,%s,'energeticke_uspory',
+            '2027H1', 0.001, 1, 1)""", (nid, b, s))
         pg_db.commit()
 
 
@@ -320,10 +322,10 @@ def test_db_inv10_refuses_allocation_over_capacity(pg_db):
     b, s = _ids(pg_db, nid, a["buyer"], a["supplier"])
     cap = pg_db.execute("""SELECT capacity FROM network_capacities WHERE network_id = %s AND supplier_id = %s
         AND product_category = %s AND time_period = %s""", (nid, s, a["category"], a["period"])).fetchone()["capacity"]
-    pg_db.execute("""INSERT INTO network_allocations (network_id, buyer_id, supplier_id, product_category,
-        time_period, allocated_quantity, estimated_cost, risk_score) VALUES (%s,%s,%s,%s,%s,%s,1,1)""",
-                  (nid, b, s, a["category"], a["period"], cap))
     with pytest.raises(psycopg.Error, match="exceeds capacity"):
+        pg_db.execute("""INSERT INTO network_allocations (network_id, buyer_id, supplier_id, product_category,
+            time_period, allocated_quantity, estimated_cost, risk_score) VALUES (%s,%s,%s,%s,%s,%s,1,1)""",
+                      (nid, b, s, a["category"], a["period"], cap))
         pg_db.commit()
 
 
@@ -351,6 +353,7 @@ def test_db_edges_capacities_audit_append_only(pg_db, sql):
 
 def _network(con, **kw):
     row = {"network_name": "t", "status": "PROPOSED", "label": "CONFIRMED_DEMAND", "total_demand": 1,
+           "included_demand": ["CONFIRMED"],
            "re_score": 100, "oe_score": 100, "synthetic": True, "input_sha256": "0" * 64, "model_version": "t"}
     row.update(kw)
     cols = ", ".join(row)
@@ -452,3 +455,308 @@ def test_d8_migration_002_repairs_old_trigger():
     finally:
         with psycopg.connect(PG_ADMIN, autocommit=True) as admin:
             admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+# --- Kontrolor v4, kolo 1 -------------------------------------------------------------------------------------
+def _bare_mso():
+    p = copy.deepcopy(MSO)
+    p["risk_weight"] = 0
+    p["buyers"][0].pop("max_supplier_share")
+    p["buyers"][0].pop("min_suppliers")
+    return p
+
+
+@pytest.mark.parametrize("where", ["link_first", "link_last", "capacity", "price", "buyer", "supplier"])
+def test_k1_1_duplicate_input_rows_rejected(where):
+    """Duplicitní vztah nesmí přebít zákaz (dřív platil poslední záznam)."""
+    p = _bare_mso()
+    if where == "link_first":
+        p["links"].insert(0, {"buyer": "FIRMA", "supplier": "C", "legal": 0, "legal_score": 0})
+    elif where == "link_last":
+        p["links"].append({"buyer": "FIRMA", "supplier": "C", "legal": 0, "legal_score": 0})
+    elif where == "capacity":
+        p["capacity"].append({**p["capacity"][2], "quantity": 1})
+    elif where == "price":
+        p["prices"].append({**p["prices"][2], "unit_price": 1})
+    elif where == "buyer":
+        p["buyers"].append(dict(p["buyers"][0]))
+    else:
+        p["suppliers"].append(dict(p["suppliers"][0]))
+    with pytest.raises(ValueError, match="duplicate"):
+        enoe.run(p)
+    if where.startswith("link"):
+        with pytest.raises(ValueError, match="duplicate"):
+            enoe.verify(p, {"allocations": []})
+
+
+@pytest.mark.parametrize("path,bad", [
+    (("capacity", 2, "quantity"), float("nan")), (("capacity", 2, "quantity"), float("inf")),
+    (("demand", 0, "quantity"), float("nan")), (("prices", 0, "unit_price"), float("nan")),
+    (("links", 0, "transport_cost_per_unit"), float("nan")), (("links", 0, "legal_score"), float("nan")),
+    (("links", 0, "confidence"), 101), (("buyers", 0, "value_per_unit"), float("inf")),
+    (("capacity", 0, "quantity"), "60"), (("links", 0, "legal"), True), (("links", 0, "legal"), 1.0),
+])
+def test_k1_2_non_finite_or_mistyped_numbers_rejected(path, bad):
+    p = _bare_mso()
+    p[path[0]][path[1]][path[2]] = bad
+    with pytest.raises(ValueError):
+        enoe.run(p)
+
+
+def test_k1_2_verify_rejects_nan_capacity_and_quantity():
+    res = enoe.solve(MSO)
+    p = copy.deepcopy(MSO)
+    p["capacity"][0]["quantity"] = float("nan")
+    with pytest.raises(ValueError):
+        enoe.verify(p, res)
+    bad = copy.deepcopy(res)
+    bad["allocations"][0]["quantity"] = float("nan")
+    with pytest.raises(AssertionError):
+        enoe.verify(MSO, bad)
+
+
+@pytest.mark.parametrize("val", ["NaN", "Infinity"])
+def test_k1_3_db_refuses_non_finite_capacity_and_quantities(pg_db, val):
+    nid, _ = _stored(pg_db, MSO)
+    s = pg_db.execute("SELECT id FROM network_nodes WHERE network_id = %s AND external_ref = 'A'", (nid,)).fetchone()["id"]
+    for sql, args in (
+        ("""INSERT INTO network_capacities (network_id, supplier_id, product_category, time_period, capacity,
+            capacity_class, confirmed_by_supplier) VALUES (%s,%s,'jina','2027',%s::numeric,'C1',FALSE)""", (nid, s, val)),
+        ("UPDATE network_demands SET demand_quantity = %s::numeric", (val,)),
+        ("UPDATE network_allocations SET estimated_cost = %s::numeric", (val,)),
+        ("UPDATE economic_networks SET estimated_value = %s::numeric", (val,)),
+    ):
+        pg_db.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error):
+            pg_db.execute(sql, args)
+        pg_db.execute("ROLLBACK TO SAVEPOINT s")
+    pg_db.rollback()
+
+
+@pytest.mark.parametrize("isolation", ["READ COMMITTED", "REPEATABLE READ"])
+def test_k1_4_concurrent_allocations_never_exceed_capacity(pg_db, isolation):
+    """Dvě souběžné transakce, každá v mezích kapacity, nesmí dohromady kapacitu překročit."""
+    nid, out = _stored(pg_db, MSO)
+    dsn = pg_db.info.dsn
+    a = next(x for x in out["allocations"] if x["supplier"] == "B")          # B: kapacita 50, alokováno 30
+    b_id, s_id = _ids(pg_db, nid, "FIRMA", "B")
+    ins = """INSERT INTO network_allocations (network_id, buyer_id, supplier_id, product_category, time_period,
+        allocated_quantity, estimated_cost, risk_score) VALUES (%s,%s,%s,%s,%s,15,1,1)"""
+    args = (nid, b_id, s_id, a["category"], a["period"])
+    c1, c2 = pg.connect(dsn), pg.connect(dsn)
+    try:
+        for c in (c1, c2):
+            c.execute(f"SET TRANSACTION ISOLATION LEVEL {isolation}")
+        c1.execute(ins, args)
+        import threading
+        errors = []
+
+        def second():
+            try:
+                c2.execute(ins, args)     # čeká na zámek řádku čerpání
+                c2.commit()
+            except psycopg.Error as e:
+                errors.append(e)
+                c2.rollback()
+
+        t = threading.Thread(target=second)
+        t.start()
+        c1.commit()
+        t.join(30)
+        assert errors, "druhá transakce musí selhat"
+    finally:
+        c1.close()
+        c2.close()
+    used = pg_db.execute("""SELECT sum(allocated_quantity) AS q FROM network_allocations
+        WHERE network_id = %s AND supplier_id = %s""", (nid, s_id)).fetchone()["q"]
+    assert used <= 50
+
+
+def test_k1_4_usage_table_not_writable_directly(pg_db):
+    _stored(pg_db, MSO)
+    for sql in ("UPDATE network_capacity_usage SET used = 0", "DELETE FROM network_capacity_usage",
+                "UPDATE network_capacity_usage SET capacity = capacity + 1000"):
+        pg_db.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.Error):
+            pg_db.execute(sql)
+        pg_db.execute("ROLLBACK TO SAVEPOINT s")
+    pg_db.rollback()
+
+
+def test_k1_4_usage_matches_allocations_after_update_and_delete(pg_db):
+    nid, _ = _stored(pg_db, MSO)
+    pg_db.execute("UPDATE network_allocations SET allocated_quantity = allocated_quantity - 1 WHERE network_id = %s",
+                  (nid,))
+    pg_db.execute("DELETE FROM network_allocations WHERE allocated_quantity < 20 AND network_id = %s", (nid,))
+    pg_db.commit()
+    rows = pg_db.execute("""SELECT u.used, COALESCE((SELECT sum(a.allocated_quantity) FROM network_allocations a
+        WHERE a.network_id = c.network_id AND a.supplier_id = c.supplier_id AND a.product_category = c.product_category
+        AND a.time_period = c.time_period), 0) AS real FROM network_capacity_usage u
+        JOIN network_capacities c ON c.id = u.capacity_id WHERE c.network_id = %s""", (nid,)).fetchall()
+    assert rows and all(r["used"] == r["real"] for r in rows)
+
+
+@pytest.mark.parametrize("kw", [{"oe_score": None}, {"re_min": 1, "re_score": 10}, {"re_min": 59.99},
+                                {"included_demand": ["CONFIRMED", "PREDICTED"]},
+                                {"label": "SCENARIO", "status": "PROPOSED_UNVERIFIED"},
+                                {"included_demand": ["VERIFIED"]}])
+def test_k1_5_7_db_network_null_and_re_min_loopholes(pg_db, kw):
+    with pytest.raises(psycopg.Error):
+        _network(pg_db, **kw)
+    pg_db.rollback()
+
+
+def test_k1_7_re_min_cannot_be_lowered_in_code_or_cli():
+    with pytest.raises(ValueError):
+        enoe.most_equilibrium({"EE": 1, "RE": 10, "FE": 1, "OE": 1, "IE": 1}, re_min=0)
+    with pytest.raises(SystemExit):
+        enoe.main(["--scenario", str(DATA / "enoe_msoexample.json"), "--re-min", "0"])
+    assert enoe.most_equilibrium({"EE": 1, "RE": 70, "FE": 1, "OE": 1, "IE": 1}, re_min=80)["blocked"]
+
+
+def test_k1_6_d8_old_db_gets_null_checks_and_bypass_refused():
+    """Starší DB po migraci 002: CHECK proti NULL v evidence_ids a odmítnutí textového obejití."""
+    from tests.conftest import PG_ADMIN
+    name = "clale_test_" + uuid.uuid4().hex[:10]
+    with psycopg.connect(PG_ADMIN, autocommit=True) as admin:
+        admin.execute(f'CREATE DATABASE "{name}"')
+    try:
+        con = pg.connect(f"host=/tmp/pg port=5433 user=postgres dbname={name}")
+        sql = (ROOT / "migrations" / "001_init.sql").read_text(encoding="utf-8")
+        for t in ("entity_regulatory_exposure", "supplier_offers"):   # stav a8653aa: bez CHECK
+            sql = sql.replace(f"    evidence_ids UUID[] CHECK (array_position(evidence_ids, NULL) IS NULL),\n    "
+                              f"human_review_required", "    evidence_ids UUID[],\n    human_review_required") \
+                if t == "entity_regulatory_exposure" else \
+                sql.replace("    evidence_ids UUID[] CHECK (array_position(evidence_ids, NULL) IS NULL)\n);",
+                            "    evidence_ids UUID[]\n);")
+        con.execute(sql)
+        con.execute(OLD_FN)
+        con.execute("CREATE TABLE schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT NOW())")
+        con.execute("INSERT INTO schema_migrations (name) VALUES ('001_init.sql')")
+        con.commit()
+        assert not con.execute("SELECT 1 FROM pg_constraint WHERE conname = "
+                               "'entity_regulatory_exposure_evidence_ids_check'").fetchone()
+        assert pg.migrate(con) == ["002_enoe.sql"]
+        for t in ("entity_regulatory_exposure", "supplier_offers"):
+            assert con.execute("SELECT 1 FROM pg_constraint WHERE conname = %s", (t + "_evidence_ids_check",)).fetchone()
+        ciod.run(con, ciod.load_world(str(DATA)))
+        # textové obejití z kola 2 (v3): důkaz s legal_reference jako předponou
+        c = con.execute("""SELECT x.entity_id, x.rule_id, e.source_record_id, r.legal_reference
+            FROM entity_regulatory_exposure x JOIN regulatory_rules rr ON rr.id = x.rule_id
+            JOIN regulations r ON r.id = rr.regulation_id
+            JOIN evidence_records e ON e.entity_id = x.entity_id LIMIT 1""").fetchone()
+        ev = con.execute("""INSERT INTO evidence_records (entity_id, source_record_id, evidence_type, claim,
+            verification_status) VALUES (%s, %s, 'regulation_scope', %s, 'VERIFIED') RETURNING id""",
+                         (c["entity_id"], c["source_record_id"],
+                          f"regulation scope: {c['legal_reference']} applies to X")).fetchone()["id"]
+        with pytest.raises(psycopg.Error, match="evidence"):
+            con.execute("""INSERT INTO entity_regulatory_exposure (entity_id, rule_id, regulatory_status, evidence_ids)
+                VALUES (%s, %s, 'CONFIRMED', %s)""", (c["entity_id"], c["rule_id"], [ev]))
+        con.rollback()
+        with pytest.raises(psycopg.Error):
+            con.execute("""INSERT INTO entity_regulatory_exposure (entity_id, rule_id, regulatory_status, evidence_ids)
+                VALUES (%s, %s, 'POSSIBLE', %s)""", (c["entity_id"], c["rule_id"], [ev, None]))
+        con.rollback()
+        con.close()
+    finally:
+        with psycopg.connect(PG_ADMIN, autocommit=True) as admin:
+            admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+def test_k1_8_different_include_gets_different_network(pg_db):
+    p = copy.deepcopy(MSO)
+    p["demand"].append({"buyer": "FIRMA", "category": CAT, "period": "2027", "quantity": 10, "status": "SCENARIO"})
+    p["demand"].append({"buyer": "FIRMA", "category": CAT, "period": "2027", "quantity": 20, "status": "PREDICTED"})
+    ids = set()
+    for inc in (("CONFIRMED",), ("CONFIRMED", "SCENARIO"), ("CONFIRMED", "PREDICTED"), ("PREDICTED", "CONFIRMED")):
+        out = enoe.run(p, include=inc)
+        ids.add(enoe.store(pg_db, p, out))
+    assert len(ids) == 3          # pořadí v include nehraje roli
+    rows = pg_db.execute("SELECT included_demand, total_demand FROM economic_networks ORDER BY total_demand").fetchall()
+    assert [r["included_demand"] for r in rows] == [["CONFIRMED"], ["CONFIRMED", "SCENARIO"], ["CONFIRMED", "PREDICTED"]]
+
+
+def test_k1_9_db_refuses_expired_rejected_edge_and_none_capacity(pg_db):
+    nid, _ = _stored(pg_db, MSO)
+    pg_db.execute("""INSERT INTO network_nodes (network_id, external_ref, node_type, roles, evidence_status)
+        VALUES (%s, 'OLD', 'S', ARRAY['S'], 'UNVERIFIED'), (%s, 'REJ', 'S', ARRAY['S'], 'UNVERIFIED'),
+               (%s, 'NON', 'S', ARRAY['S'], 'UNVERIFIED')""", (nid, nid, nid))
+    b = pg_db.execute("SELECT id FROM network_nodes WHERE network_id = %s AND external_ref = 'FIRMA'", (nid,)).fetchone()["id"]
+    sid = {r["external_ref"]: r["id"] for r in pg_db.execute(
+        "SELECT external_ref, id FROM network_nodes WHERE network_id = %s AND external_ref IN ('OLD','REJ','NON')", (nid,))}
+    edge = """INSERT INTO network_edges (network_id, source_node, target_node, relationship_type, confidence_score,
+        legal_status, evidence_status, source, valid_from, valid_to) VALUES (%s,%s,%s,'SUPPLIES',50,'ALLOWED',%s,'t',
+        '2000-01-01', %s)"""
+    pg_db.execute(edge, (nid, sid["OLD"], b, "VERIFIED", "2000-12-31"))
+    pg_db.execute(edge, (nid, sid["REJ"], b, "REJECTED", None))
+    pg_db.execute(edge, (nid, sid["NON"], b, "VERIFIED", None))
+    for k, cls in (("OLD", "C1"), ("REJ", "C1"), ("NON", "NONE")):
+        pg_db.execute("""INSERT INTO network_capacities (network_id, supplier_id, product_category, time_period,
+            capacity, capacity_class) VALUES (%s,%s,%s,'2027',100,%s)""", (nid, sid[k], CAT, cls))
+    pg_db.commit()
+    for k in ("OLD", "REJ", "NON"):
+        with pytest.raises(psycopg.Error):
+            pg_db.execute("""INSERT INTO network_allocations (network_id, buyer_id, supplier_id, product_category,
+                time_period, allocated_quantity, estimated_cost, risk_score) VALUES (%s,%s,%s,%s,'2027',1,1,1)""",
+                          (nid, b, sid[k], CAT))
+            pg_db.commit()
+        pg_db.rollback()
+
+
+def test_k1_9_solver_ignores_rejected_link_and_none_capacity():
+    p = _bare_mso()
+    p["links"][2]["evidence_status"] = "REJECTED"                          # C
+    p["capacity"][0].update(capacity_class="NONE", confirmed_by_supplier=False)   # A
+    p["demand"][0]["quantity"] = 90                                          # B 50 + D 40
+    res = enoe.solve(p)
+    assert res["status"] == "OPTIMAL"
+    assert _alloc(res, "C") == 0 and _alloc(res, "A") == 0
+    assert sum(a["quantity"] for a in res["allocations"]) == pytest.approx(90)
+    p["demand"][0]["quantity"] = 91
+    assert enoe.solve(p)["status"] == "INFEASIBLE"
+
+
+@pytest.mark.parametrize("val", ["no", 1, "false", None])
+def test_k1_10_confirmed_by_supplier_must_be_boolean(val):
+    p = copy.deepcopy(MSO)
+    p["capacity"][0]["confirmed_by_supplier"] = val
+    with pytest.raises(ValueError):
+        enoe.run(p)
+
+
+def test_k1_11_ado_excludes_legally_blocked_members():
+    m = copy.deepcopy(ADO["members"])
+    for x in m:
+        x["legal_ok"] = False
+    r = enoe.ado(m, ADO["tiers"])
+    assert r["status"] == "NOT_AGGREGABLE" and r["savings"] == 0 and r["separate_orders"] == []
+    assert {e["reason"] for e in r["excluded_members"]} == {"legal"}
+    m[0]["legal_ok"] = "yes"
+    with pytest.raises(ValueError):
+        enoe.ado(m, ADO["tiers"])
+
+
+def test_k1_12_risk_alone_moves_volume_away_from_cheap_risky_supplier():
+    """Jen riziko (bez diverzifikace): C je nejlevnější, ale s rizikovou přirážkou prohraje."""
+    p = copy.deepcopy(MSO)
+    p["buyers"][0].pop("max_supplier_share")
+    p["buyers"][0].pop("min_suppliers")
+    with_risk = enoe.solve(p)
+    p["risk_weight"] = 0
+    without = enoe.solve(p)
+    assert _alloc(without, "C") == pytest.approx(100)
+    assert _alloc(with_risk, "C") == 0
+    assert with_risk["costs"]["C_risk"] > 0 and without["costs"]["C_risk"] == 0
+
+
+def test_k1_12_risk_score_drives_level_not_label():
+    p = copy.deepcopy(MSO)
+    p["buyers"][0].pop("max_supplier_share")
+    p["buyers"][0].pop("min_suppliers")
+    for s in p["suppliers"]:
+        s.pop("risk")
+        s["risk_score"] = 0.0
+    p["suppliers"][2]["risk_score"] = 90.0   # C
+    assert _alloc(enoe.solve(p), "C") == 0
+    p["suppliers"][2]["risk_score"] = 0.0
+    assert _alloc(enoe.solve(p), "C") == pytest.approx(100)

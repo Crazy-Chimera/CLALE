@@ -9,6 +9,7 @@ CLI: python -m clale_core.enoe --scenario data/SYNTHETIC/enoe_msoexample.json [-
 import argparse
 import hashlib
 import json
+import math
 import sys
 import uuid
 from collections import defaultdict
@@ -37,11 +38,13 @@ def sdi(quantities) -> float:
 
 # --- MOST EQUILIBRIUM ---------------------------------------------------------------------------------------
 def most_equilibrium(scores: dict, re_min: float = RE_MIN) -> dict:
-    """SEI = vážený průměr EE, RE, FE, OE, IE. RE < RE_min ⇒ BLOCK vždy (invariant 11)."""
+    """SEI = vážený průměr EE, RE, FE, OE, IE. RE < RE_min ⇒ BLOCK vždy (invariant 11).
+
+    RE_min je 60 podle zadání; přísnější hodnota (do 100) je dovolená, mírnější ne.
+    """
+    re_min = _num(re_min, "re_min", RE_MIN, 100.0)
     for k in MOST_W:
-        v = scores[k]
-        if not 0 <= v <= 100:
-            raise ValueError(f"{k} out of range 0-100: {v}")
+        _num(scores[k], k, 0.0, 100.0)
     sei = round(sum(MOST_W[k] * scores[k] for k in MOST_W), 6)
     return {"SEI": sei, "blocked": scores["RE"] < re_min, "re_min": re_min}
 
@@ -97,21 +100,38 @@ def ado(members: list[dict], tiers: list[dict]) -> dict:
     """
     if not members:
         raise ValueError("ADO needs members")
+    _unique((m["id"] for m in members), "ADO member")
+    for m in members:
+        _num(m["quantity"], f"ADO quantity {m['id']}")
+        if not isinstance(m.get("legal_ok"), bool):
+            raise ValueError(f"legal_ok must be true/false for {m['id']}")
+    for t in tiers:
+        _num(t["min_qty"], "tier min_qty")
+        _num(t["unit_price"], "tier unit_price")
     cat = _mode(m["category"] for m in members)
     region = _mode(m["region"] for m in members)
-    same = [m for m in members if m["category"] == cat]
+    # do agregace jdou jen členové se stejnou kategorií a bez právní překážky
+    same = [m for m in members if m["category"] == cat and m["legal_ok"] is True]
     total = sum(float(m["quantity"]) for m in same)
     top_tier = max(float(t["min_qty"]) for t in tiers)
     periods = [set(m["periods"]) for m in members]
     union = set().union(*periods)
     f = {
-        "S_d": len(same) / len(members),
+        "S_d": sum(m["category"] == cat for m in members) / len(members),
         "C_s": min(1.0, total / top_tier) if top_tier > 0 else 1.0,
         "G_c": sum(m["region"] == region for m in members) / len(members),
         "T_c": len(set.intersection(*periods)) / len(union) if union else 0.0,
-        "R_c": sum(bool(m.get("legal_ok")) for m in members) / len(members),
+        "R_c": sum(m["legal_ok"] is True for m in members) / len(members),
     }
     dagi = round(100.0 * sum(DAGI_W[k] * f[k] for k in DAGI_W), 6)
+    excluded = sorted([{"member": m["id"], "reason": "category" if m["category"] != cat else "legal"}
+                       for m in members if m not in same], key=lambda d: d["member"])
+    base = {"category": cat, "factors": {k: round(v, 6) for k, v in f.items()}, "DAgI": dagi,
+            "excluded_members": excluded, "legal_review_required": True, "legal_checks": list(ADO_LEGAL_CHECKS)}
+    if len(same) < 2:
+        # agregace potřebuje aspoň dva přípustné členy
+        return {**base, "members": [m["id"] for m in same], "total_quantity": total, "individual_cost": None,
+                "aggregated_cost": None, "savings": 0.0, "separate_orders": [], "status": "NOT_AGGREGABLE"}
     individual = sum(float(m["quantity"]) * _tier_price(tiers, float(m["quantity"])) for m in same)
     agg_price = _tier_price(tiers, total)
     aggregated = total * agg_price
@@ -121,51 +141,122 @@ def ado(members: list[dict], tiers: list[dict]) -> dict:
                "savings_share": round(savings * float(m["quantity"]) / total, 6) if total else 0.0}
               for m in sorted(same, key=lambda m: m["id"])]
     return {
-        "category": cat, "members": [m["id"] for m in sorted(same, key=lambda m: m["id"])],
-        "excluded_members": sorted(m["id"] for m in members if m["category"] != cat),
-        "total_quantity": total, "factors": {k: round(v, 6) for k, v in f.items()}, "DAgI": dagi,
+        **base, "members": [m["id"] for m in sorted(same, key=lambda m: m["id"])], "total_quantity": total,
         "individual_cost": round(individual, 6), "aggregated_cost": round(aggregated, 6),
         "savings": round(savings, 6), "separate_orders": orders,
         "status": "POTENTIAL",                    # agregace ≠ společná objednávka ani společná zakázka
-        "legal_review_required": True, "legal_checks": list(ADO_LEGAL_CHECKS),
     }
 
 
 # --- ENOE: MILP ----------------------------------------------------------------------------------------
 def _risk_score(s: dict) -> float:
     if "risk_score" in s:
-        r = float(s["risk_score"])
-    else:
-        r = RISK_LEVELS[s["risk"]]
-    if not 0 <= r <= 100:
-        raise ValueError(f"risk_score out of range: {r}")
-    return r
+        return _num(s["risk_score"], f"risk_score {s['id']}", 0.0, 100.0)
+    if s.get("risk") not in RISK_LEVELS:
+        raise ValueError(f"unknown risk level {s.get('risk')!r}")
+    return RISK_LEVELS[s["risk"]]
+
+
+def _num(v, what: str, lo: float | None = 0.0, hi: float | None = None) -> float:
+    """Konečné číslo v mezích. NaN a nekonečno se odmítnou (porovnání s NaN je vždy False)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise ValueError(f"{what}: not a number: {v!r}")
+    x = float(v)
+    if not math.isfinite(x):
+        raise ValueError(f"{what}: not finite: {v!r}")
+    if lo is not None and x < lo:
+        raise ValueError(f"{what}: negative or below {lo}: {v!r}")
+    if hi is not None and x > hi:
+        raise ValueError(f"{what}: above {hi}: {v!r}")
+    return x
+
+
+def _unique(keys, what: str) -> None:
+    seen = set()
+    for k in keys:
+        if k in seen:
+            raise ValueError(f"duplicate {what}: {k}")
+        seen.add(k)
+
+
+CAPACITY_CLASSES = ("NONE", "C0", "C1", "C2")
+EVIDENCE_STATUSES = ("VERIFIED", "PARTIALLY_VERIFIED", "PREDICTED", "UNVERIFIED", "REJECTED")
 
 
 def _validate(p: dict) -> None:
+    """Odmítne nejednoznačný nebo nečíselný vstup: duplicitní vztah, kapacitu či cenu, NaN, ∞, špatné typy."""
+    _unique((b["id"] for b in p["buyers"]), "buyer")
+    _unique((s["id"] for s in p["suppliers"]), "supplier")
     buyers = {b["id"] for b in p["buyers"]}
     sups = {s["id"] for s in p["suppliers"]}
-    if buyers & sups and not p.get("allow_dual_roles", True):
-        raise ValueError("dual roles not allowed")
+    for b in p["buyers"]:
+        _num(b.get("value_per_unit", 0.0), f"value_per_unit {b['id']}", lo=None)
+        if "max_supplier_share" in b:
+            _num(b["max_supplier_share"], f"max_supplier_share {b['id']}", 0.0, 1.0)
+        n = b.get("min_suppliers", 0)
+        if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            raise ValueError(f"min_suppliers {b['id']}: not a non-negative integer")
+    for s in p["suppliers"]:
+        _risk_score(s)
+    _unique(((r["supplier"], r["category"]) for r in p["prices"]), "price")
+    for r in p["prices"]:
+        if r["supplier"] not in sups:
+            raise ValueError(f"price for unknown supplier {r['supplier']}")
+        _num(r["unit_price"], f"unit_price {r['supplier']}")
     for d in p["demand"]:
         if d["buyer"] not in buyers:
             raise ValueError(f"unknown buyer {d['buyer']}")
         if d["status"] not in DEMAND_STATUSES:
             raise ValueError(f"unknown demand status {d['status']}")
-        if float(d["quantity"]) < 0:
-            raise ValueError("negative demand")
+        _num(d["quantity"], f"demand {d['buyer']}")
+    _unique(((d["buyer"], d["category"], d["period"], d["status"]) for d in p["demand"]), "demand row")
+    _unique(((c["supplier"], c["category"], c["period"]) for c in p["capacity"]), "capacity row")
     for c in p["capacity"]:
         if c["supplier"] not in sups:
             raise ValueError(f"unknown supplier {c['supplier']}")
-        if float(c["quantity"]) < 0:
-            raise ValueError("negative capacity")
-        if c.get("capacity_class") == "C2" and not c.get("confirmed_by_supplier"):
+        _num(c["quantity"], f"capacity {c['supplier']}")
+        cls = c.get("capacity_class", "C0")
+        conf = c.get("confirmed_by_supplier", False)
+        if cls not in CAPACITY_CLASSES:
+            raise ValueError(f"unknown capacity_class {cls}")
+        if not isinstance(conf, bool):
+            raise ValueError(f"confirmed_by_supplier must be true/false, got {conf!r}")
+        if cls == "C2" and conf is not True:
             raise ValueError("C2 capacity without confirmed_by_supplier")
+    _unique(((l["buyer"], l["supplier"]) for l in p["links"]), "link")
     for l in p["links"]:
         if l["buyer"] not in buyers or l["supplier"] not in sups:
             raise ValueError(f"link with unknown party {l}")
-        if l["legal"] not in (0, 1):
-            raise ValueError("legal must be 0 or 1")
+        if isinstance(l["legal"], bool) or not isinstance(l["legal"], int) or l["legal"] not in (0, 1):
+            raise ValueError("legal must be integer 0 or 1")
+        if l.get("evidence_status", "UNVERIFIED") not in EVIDENCE_STATUSES:
+            raise ValueError(f"unknown evidence_status {l.get('evidence_status')}")
+        for f in ("transport_cost_per_unit", "regulatory_cost"):
+            _num(l.get(f, 0.0), f"{f} {l['buyer']}-{l['supplier']}")
+        _num(l.get("activation_cost", 0.0), f"activation_cost {l['buyer']}-{l['supplier']}", lo=None)
+        _num(l.get("legal_score", 100.0), "legal_score", 0.0, 100.0)
+        _num(l.get("confidence", 50.0), "confidence", 0.0, 100.0)
+    for key, lo in (("min_lot", 0.0), ("budget", 0.0), ("shortfall_penalty", 0.0), ("risk_weight", 0.0),
+                    ("financing_available", 0.0)):
+        if p.get(key) is not None:
+            _num(p[key], key, lo)
+    _unique((pr["id"] for pr in p.get("projects", [])), "project")
+    for pr in p.get("projects", []):
+        for i in pr["buyers"]:
+            if i not in buyers:
+                raise ValueError(f"project {pr['id']} with unknown buyer {i}")
+        for j, v in pr.get("synergy_value", {}).items():
+            if j not in sups:
+                raise ValueError(f"project {pr['id']} with unknown supplier {j}")
+            _num(v, f"synergy_value {pr['id']}/{j}")
+    nv = p.get("network_value")
+    if nv:
+        _num(nv["value"], "network_value", lo=None)
+
+
+def _usable(l: dict) -> bool:
+    """Vztah se smí použít: právně přípustný a důkaz není zamítnutý."""
+    return l["legal"] == 1 and l.get("evidence_status", "UNVERIFIED") != "REJECTED"
 
 
 def solve(p: dict, include=("CONFIRMED",)) -> dict:
@@ -173,12 +264,19 @@ def solve(p: dict, include=("CONFIRMED",)) -> dict:
     from ortools.linear_solver import pywraplp
 
     _validate(p)
-    include = tuple(include)
-    label = "CONFIRMED_DEMAND" if set(include) <= {"CONFIRMED"} else "SCENARIO"
+    for st in include:
+        if st not in DEMAND_STATUSES:
+            raise ValueError(f"unknown demand status {st}")
+    include = tuple(sorted(set(include), key=DEMAND_STATUSES.index))
+    if not include:
+        raise ValueError("include must name at least one demand status")
+    label = "CONFIRMED_DEMAND" if include == ("CONFIRMED",) else "SCENARIO"
     sup = {s["id"]: s for s in p["suppliers"]}
     buyers = {b["id"]: b for b in p["buyers"]}
     price = {(r["supplier"], r["category"]): float(r["unit_price"]) for r in p["prices"]}
-    cap = {(c["supplier"], c["category"], c["period"]): float(c["quantity"]) for c in p["capacity"]}
+    # kapacita třídy NONE není kapacita
+    cap = {(c["supplier"], c["category"], c["period"]): float(c["quantity"]) for c in p["capacity"]
+           if c.get("capacity_class", "C0") != "NONE"}
     cap_class = {(c["supplier"], c["category"], c["period"]): c.get("capacity_class", "C0") for c in p["capacity"]}
     link = {(l["buyer"], l["supplier"]): l for l in p["links"]}
     D = defaultdict(float)
@@ -202,7 +300,7 @@ def solve(p: dict, include=("CONFIRMED",)) -> dict:
     for (i, j) in pairs:
         l = link[(i, j)]
         # D: y_ij ≤ L_ij jako tvrdá mez proměnné (právní zákaz se nepenalizuje, vylučuje)
-        y[(i, j)] = solver.IntVar(0, 1 if l["legal"] == 1 else 0, f"y|{i}|{j}")
+        y[(i, j)] = solver.IntVar(0, 1 if _usable(l) else 0, f"y|{i}|{j}")
     for (i, k, t), dem in sorted(D.items()):
         for (ii, j) in pairs:
             if ii != i or (j, k) not in price or (j, k, t) not in cap:
@@ -300,19 +398,26 @@ def solve(p: dict, include=("CONFIRMED",)) -> dict:
 
 
 def verify(p: dict, res: dict) -> None:
-    """Nezávislá kontrola výsledku (invariant 10): žádná dodávka přes L_ij = 0 ani nad C_jkt."""
-    link = {(l["buyer"], l["supplier"]): l for l in p["links"]}
-    cap = {(c["supplier"], c["category"], c["period"]): float(c["quantity"]) for c in p["capacity"]}
+    """Nezávislá kontrola výsledku (invariant 10): žádná dodávka přes L_ij = 0 ani nad C_jkt.
+
+    Čte vstup znovu ze seznamů (ne ze slovníků solveru): duplicitní nebo nečíselný vstup je chyba.
+    """
+    _validate(p)
+    usable = {(l["buyer"], l["supplier"]) for l in p["links"] if _usable(l)}
+    blocked = {(l["buyer"], l["supplier"]) for l in p["links"] if not _usable(l)}
+    cap = {(c["supplier"], c["category"], c["period"]): float(c["quantity"]) for c in p["capacity"]
+           if c.get("capacity_class", "C0") != "NONE"}
     used = defaultdict(float)
     for a in res["allocations"]:
-        l = link.get((a["buyer"], a["supplier"]))
-        if l is None or l["legal"] != 1:
+        pair = (a["buyer"], a["supplier"])
+        if pair not in usable or pair in blocked:
             raise AssertionError(f"allocation over forbidden or missing link {a['supplier']}->{a['buyer']}")
-        if a["quantity"] <= 0:
-            raise AssertionError("non-positive allocation")
-        used[(a["supplier"], a["category"], a["period"])] += a["quantity"]
+        q = a["quantity"]
+        if not (isinstance(q, (int, float)) and math.isfinite(q) and q > 0):
+            raise AssertionError(f"invalid allocation quantity {q!r}")
+        used[(a["supplier"], a["category"], a["period"])] += q
     for key, q in used.items():
-        if key not in cap or q > cap[key] + 1e-6:
+        if key not in cap or not q <= cap[key] + 1e-6:
             raise AssertionError(f"capacity exceeded for {key}: {q} > {cap.get(key)}")
 
 
@@ -390,16 +495,17 @@ def store(con, p: dict, out: dict) -> uuid.UUID:
     """Zapíše síť do tabulek z migrace 002. Stejný vstup = stejná ID, opakovaný běh nic nezdvojí."""
     h = out["input_sha256"]
     ev = out["evaluation"]
-    nid = _uid("network", h, out["label"], ev["re_min"])
+    nid = _uid("network", h, ",".join(out["included_demand"]), ev["re_min"])
     sc = ev["scores"] or {}
     ins = "ON CONFLICT (id) DO NOTHING"
     con.execute(
         "INSERT INTO economic_networks (id, network_name, region, sector, status, label, total_demand, "
         "estimated_value, phi_value, equilibrium_score, ee_score, re_score, fe_score, oe_score, ie_score, re_min, "
-        f"sdi, synthetic, input_sha256, model_version) VALUES ({','.join(['%s'] * 20)}) {ins}",
+        f"sdi, synthetic, input_sha256, model_version, included_demand) VALUES ({','.join(['%s'] * 21)}) {ins}",
         (nid, out["network"], p.get("region"), p.get("sector"), ev["status"], out["label"], out["total_demand"],
          ev["NNV"], ev["phi"], ev["SEI"], sc.get("EE"), sc.get("RE"), sc.get("FE"), sc.get("OE"), sc.get("IE"),
-         ev["re_min"], (out.get("sdi") or {}).get("network"), out["synthetic"], h, MODEL_VERSION))
+         ev["re_min"], (out.get("sdi") or {}).get("network"), out["synthetic"], h, MODEL_VERSION,
+         list(out["included_demand"])))
     node = {}
     roles = defaultdict(set)
     for b in p["buyers"]:
@@ -465,6 +571,8 @@ def main(argv=None) -> int:
         for s in inc:
             if s not in DEMAND_STATUSES:
                 ap.error(f"unknown demand status {s}")
+        if not RE_MIN <= a.re_min <= 100:
+            ap.error(f"--re-min must be between {RE_MIN} and 100 (zadání: RE_min = {RE_MIN})")
         out = run(p, inc, a.re_min)
         if a.store:
             from clale_core import pg

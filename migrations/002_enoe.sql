@@ -13,6 +13,8 @@
 --     model_version, synthetic; CHECK RE < RE_min ⇒ BLOCK (invariant 11), PROPOSED jen s OE = 100.
 --   * network_scenarios.scenario_probability je pravděpodobnost 0–1.
 --   * network_audit: každá změna všech tabulek sítě, jde jen zapisovat.
+--   * network_capacity_usage: čerpání kapacity vedené triggery (souběžné transakce nepřekročí kapacitu).
+--   * čísla musí být konečná (NaN a Infinity databáze odmítne), economic_networks.included_demand.
 
 -- A. Oprava D8 -------------------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION check_confirmed_exposure() RETURNS TRIGGER LANGUAGE plpgsql AS $$
@@ -54,8 +56,24 @@ CREATE OR REPLACE TRIGGER demand_predictions_evidence BEFORE INSERT OR UPDATE ON
     FOR EACH ROW EXECUTE FUNCTION check_evidence_ids();
 CREATE OR REPLACE TRIGGER entity_relationships_evidence BEFORE INSERT OR UPDATE ON entity_relationships
     FOR EACH ROW EXECUTE FUNCTION check_evidence_ids();
+-- CHECK proti NULL v evidence_ids (oprava N2) se stejným názvem, jaký má čerstvá DB z 001
+DO $$
+DECLARE t TEXT;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['entity_regulatory_exposure', 'supplier_offers'] LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = t || '_evidence_ids_check') THEN
+            EXECUTE format('ALTER TABLE %I ADD CONSTRAINT %I CHECK (array_position(evidence_ids, NULL) IS NULL)',
+                           t, t || '_evidence_ids_check');
+        END IF;
+    END LOOP;
+END $$;
 
 -- B. ENOE ------------------------------------------------------------------------------------------------
+-- konečné nezáporné číslo: NaN i Infinity jsou v PostgreSQL větší než každé číslo, takže `x >= 0` je nepozná
+CREATE FUNCTION finite_nonneg(x NUMERIC) RETURNS BOOLEAN LANGUAGE sql IMMUTABLE AS
+$$ SELECT x IS NULL OR (x >= 0 AND x < 'Infinity'::numeric) $$;
+CREATE FUNCTION finite_num(x NUMERIC) RETURNS BOOLEAN LANGUAGE sql IMMUTABLE AS
+$$ SELECT x IS NULL OR (x > '-Infinity'::numeric AND x < 'Infinity'::numeric) $$;
 CREATE TABLE economic_networks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     network_name TEXT NOT NULL CHECK (has_value(network_name)),
@@ -63,16 +81,17 @@ CREATE TABLE economic_networks (
     sector TEXT,
     status TEXT NOT NULL CHECK (status IN ('PROPOSED', 'PROPOSED_UNVERIFIED', 'BLOCK', 'INFEASIBLE')),
     label TEXT NOT NULL CHECK (label IN ('CONFIRMED_DEMAND', 'SCENARIO')),
-    total_demand NUMERIC NOT NULL CHECK (total_demand >= 0),
-    estimated_value NUMERIC,                                       -- NNV (nediskontovaná hodnota sítě)
-    phi_value NUMERIC,                                             -- Φ(G)
+    total_demand NUMERIC NOT NULL CHECK (finite_nonneg(total_demand)),
+    estimated_value NUMERIC CHECK (finite_num(estimated_value)),  -- NNV (nediskontovaná hodnota sítě)
+    phi_value NUMERIC CHECK (finite_num(phi_value)),              -- Φ(G)
     equilibrium_score NUMERIC CHECK (in_unit(equilibrium_score)),  -- SEI
     ee_score NUMERIC CHECK (in_unit(ee_score)),
     re_score NUMERIC CHECK (in_unit(re_score)),
     fe_score NUMERIC CHECK (in_unit(fe_score)),
     oe_score NUMERIC CHECK (in_unit(oe_score)),
     ie_score NUMERIC CHECK (in_unit(ie_score)),
-    re_min NUMERIC NOT NULL DEFAULT 60 CHECK (re_min > 0 AND re_min <= 100),
+    -- RE_min = 60 podle zadání; přísnější hodnota je dovolená, mírnější ne
+    re_min NUMERIC NOT NULL DEFAULT 60 CHECK (re_min >= 60 AND re_min <= 100),
     sdi NUMERIC CHECK (in_unit(sdi)),
     synthetic BOOLEAN NOT NULL,
     input_sha256 TEXT NOT NULL CHECK (input_sha256 ~ '^[0-9a-f]{64}$'),
@@ -83,9 +102,14 @@ CREATE TABLE economic_networks (
     -- invariant 11: RE < RE_min ⇒ BLOCK bez ohledu na NNV
     CHECK (re_score IS NULL OR re_score >= re_min OR status = 'BLOCK'),
     -- nepotvrzená kapacita se nesmí vydávat za potvrzenou realizovatelnost
-    CHECK (status <> 'PROPOSED' OR oe_score = 100),
+    CHECK (status <> 'PROPOSED' OR COALESCE(oe_score = 100, FALSE)),
     -- scénář (predikovaná nebo scénářová poptávka) nikdy není PROPOSED
-    CHECK (label = 'CONFIRMED_DEMAND' OR status <> 'PROPOSED')
+    CHECK (label = 'CONFIRMED_DEMAND' OR status <> 'PROPOSED'),
+    -- složení poptávky v omezení A (odliší běh s predikovanou nebo scénářovou poptávkou)
+    included_demand TEXT[] NOT NULL CHECK (cardinality(included_demand) > 0
+        AND array_position(included_demand, NULL) IS NULL
+        AND included_demand <@ ARRAY['CONFIRMED', 'SCENARIO', 'PREDICTED']),
+    CHECK ((label = 'CONFIRMED_DEMAND') = (included_demand = ARRAY['CONFIRMED']))
 );
 
 CREATE TABLE network_nodes (
@@ -111,7 +135,7 @@ CREATE TABLE network_edges (
     relationship_type TEXT NOT NULL CHECK (relationship_type IN ('DEMANDS', 'SUPPLIES', 'CAN_SUBSTITUTE',
         'COOPERATES_WITH', 'LOCATED_IN', 'EXPOSED_TO', 'FINANCES', 'PARTICIPATES_IN', 'SHARES_CAPACITY',
         'CREATES_SYNERGY')),
-    estimated_value NUMERIC,
+    estimated_value NUMERIC CHECK (finite_num(estimated_value)),
     confidence_score NUMERIC NOT NULL CHECK (in_unit(confidence_score)),
     legal_status TEXT NOT NULL CHECK (legal_status IN ('ALLOWED', 'FORBIDDEN', 'UNKNOWN')),
     evidence_status TEXT NOT NULL CHECK (evidence_status IN
@@ -134,7 +158,7 @@ CREATE TABLE network_demands (
     network_id UUID NOT NULL REFERENCES economic_networks(id),
     buyer_id UUID NOT NULL,
     technology_category TEXT NOT NULL CHECK (has_value(technology_category)),
-    demand_quantity NUMERIC NOT NULL CHECK (demand_quantity >= 0),
+    demand_quantity NUMERIC NOT NULL CHECK (finite_nonneg(demand_quantity)),
     demand_status TEXT NOT NULL CHECK (demand_status IN ('CONFIRMED', 'SCENARIO', 'PREDICTED')),
     time_period TEXT NOT NULL CHECK (has_value(time_period)),
     FOREIGN KEY (network_id, buyer_id) REFERENCES network_nodes(network_id, id)
@@ -146,7 +170,7 @@ CREATE TABLE network_capacities (
     supplier_id UUID NOT NULL,
     product_category TEXT NOT NULL CHECK (has_value(product_category)),
     time_period TEXT NOT NULL CHECK (has_value(time_period)),
-    capacity NUMERIC NOT NULL CHECK (capacity >= 0),
+    capacity NUMERIC NOT NULL CHECK (finite_nonneg(capacity)),
     capacity_class TEXT NOT NULL CHECK (capacity_class IN ('NONE', 'C0', 'C1', 'C2')),
     confirmed_by_supplier BOOLEAN NOT NULL DEFAULT FALSE,
     CHECK (capacity_class <> 'C2' OR confirmed_by_supplier),
@@ -165,8 +189,8 @@ CREATE TABLE network_allocations (
     supplier_id UUID NOT NULL,
     product_category TEXT NOT NULL CHECK (has_value(product_category)),
     time_period TEXT NOT NULL CHECK (has_value(time_period)),
-    allocated_quantity NUMERIC NOT NULL CHECK (allocated_quantity > 0),
-    estimated_cost NUMERIC NOT NULL CHECK (estimated_cost >= 0),
+    allocated_quantity NUMERIC NOT NULL CHECK (allocated_quantity > 0 AND finite_nonneg(allocated_quantity)),
+    estimated_cost NUMERIC NOT NULL CHECK (finite_nonneg(estimated_cost)),
     risk_score NUMERIC NOT NULL CHECK (in_unit(risk_score)),
     FOREIGN KEY (network_id, buyer_id) REFERENCES network_nodes(network_id, id),
     FOREIGN KEY (network_id, supplier_id) REFERENCES network_nodes(network_id, id)
@@ -174,22 +198,26 @@ CREATE TABLE network_allocations (
 
 -- Invariant 10: dodávka jen přes ALLOWED vztah bez FORBIDDEN hrany a nikdy nad kapacitu C_jkt.
 -- Odložený trigger kontroluje stav na konci transakce, takže pořadí vkládání nehraje roli.
+CREATE FUNCTION allocation_edge_ok(net UUID, sup UUID, buy UUID) RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (SELECT 1 FROM network_edges e WHERE e.network_id = net
+                   AND e.source_node = sup AND e.target_node = buy
+                   AND e.relationship_type = 'SUPPLIES' AND e.legal_status = 'ALLOWED'
+                   AND e.evidence_status <> 'REJECTED' AND (e.valid_to IS NULL OR e.valid_to > NOW()))
+       AND NOT EXISTS (SELECT 1 FROM network_edges e WHERE e.network_id = net
+                  AND ((e.source_node = sup AND e.target_node = buy) OR (e.source_node = buy AND e.target_node = sup))
+                  AND e.legal_status = 'FORBIDDEN')
+$$;
+
 CREATE FUNCTION check_allocation() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE cap NUMERIC; used NUMERIC;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM network_edges e WHERE e.network_id = NEW.network_id
-                   AND e.source_node = NEW.supplier_id AND e.target_node = NEW.buyer_id
-                   AND e.relationship_type = 'SUPPLIES' AND e.legal_status = 'ALLOWED')
-       OR EXISTS (SELECT 1 FROM network_edges e WHERE e.network_id = NEW.network_id
-                  AND ((e.source_node = NEW.supplier_id AND e.target_node = NEW.buyer_id)
-                    OR (e.source_node = NEW.buyer_id AND e.target_node = NEW.supplier_id))
-                  AND e.legal_status = 'FORBIDDEN') THEN
+    IF NOT allocation_edge_ok(NEW.network_id, NEW.supplier_id, NEW.buyer_id) THEN
         RAISE EXCEPTION 'allocation: supplier % -> buyer % has no legally allowed SUPPLIES edge',
             NEW.supplier_id, NEW.buyer_id;
     END IF;
     SELECT c.capacity INTO cap FROM network_capacities c WHERE c.network_id = NEW.network_id
         AND c.supplier_id = NEW.supplier_id AND c.product_category = NEW.product_category
-        AND c.time_period = NEW.time_period;
+        AND c.time_period = NEW.time_period AND c.capacity_class <> 'NONE';
     SELECT COALESCE(sum(a.allocated_quantity), 0) INTO used FROM network_allocations a
         WHERE a.network_id = NEW.network_id AND a.supplier_id = NEW.supplier_id
           AND a.product_category = NEW.product_category AND a.time_period = NEW.time_period;
@@ -200,6 +228,66 @@ BEGIN
 END $$;
 CREATE CONSTRAINT TRIGGER network_allocations_check AFTER INSERT OR UPDATE ON network_allocations
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_allocation();
+
+-- Souběh: součet přes SELECT nic nezamyká, dvě transakce by kapacitu překročily. Proto se čerpání vede
+-- v řádku network_capacity_usage; UPDATE téhož řádku souběžné transakce serializuje (READ COMMITTED čeká
+-- a čte novou hodnotu, REPEATABLE READ/SERIALIZABLE druhou transakci odmítne) a CHECK hlídá used ≤ capacity.
+CREATE TABLE network_capacity_usage (
+    capacity_id UUID PRIMARY KEY REFERENCES network_capacities(id),
+    capacity NUMERIC NOT NULL CHECK (finite_nonneg(capacity)),
+    used NUMERIC NOT NULL DEFAULT 0 CHECK (finite_nonneg(used)),
+    CHECK (used <= capacity)
+);
+-- čerpání mění jen triggery (hloubka > 1), ne přímý zápis
+CREATE FUNCTION usage_only_from_trigger() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF pg_trigger_depth() < 2 THEN
+        RAISE EXCEPTION 'network_capacity_usage is maintained by triggers only';
+    END IF;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER network_capacity_usage_guard BEFORE INSERT OR UPDATE OR DELETE ON network_capacity_usage
+    FOR EACH ROW EXECUTE FUNCTION usage_only_from_trigger();
+CREATE TRIGGER network_capacity_usage_no_truncate BEFORE TRUNCATE ON network_capacity_usage
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_change();
+
+CREATE FUNCTION capacity_usage_init() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO network_capacity_usage (capacity_id, capacity) VALUES (NEW.id, NEW.capacity);
+    RETURN NULL;
+END $$;
+CREATE TRIGGER network_capacities_usage AFTER INSERT ON network_capacities
+    FOR EACH ROW EXECUTE FUNCTION capacity_usage_init();
+
+CREATE FUNCTION capacity_usage_track() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+DECLARE cid UUID;
+BEGIN
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        UPDATE network_capacity_usage u SET used = u.used - OLD.allocated_quantity
+            FROM network_capacities c WHERE c.id = u.capacity_id AND c.network_id = OLD.network_id
+            AND c.supplier_id = OLD.supplier_id AND c.product_category = OLD.product_category
+            AND c.time_period = OLD.time_period;
+    END IF;
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        IF NOT allocation_edge_ok(NEW.network_id, NEW.supplier_id, NEW.buyer_id) THEN
+            RAISE EXCEPTION 'allocation: supplier % -> buyer % has no legally allowed SUPPLIES edge',
+                NEW.supplier_id, NEW.buyer_id;
+        END IF;
+        SELECT c.id INTO cid FROM network_capacities c WHERE c.network_id = NEW.network_id
+            AND c.supplier_id = NEW.supplier_id AND c.product_category = NEW.product_category
+            AND c.time_period = NEW.time_period AND c.capacity_class <> 'NONE';
+        IF cid IS NULL THEN
+            RAISE EXCEPTION 'allocation: supplier % exceeds capacity (no usable capacity row)', NEW.supplier_id;
+        END IF;
+        UPDATE network_capacity_usage SET used = used + NEW.allocated_quantity WHERE capacity_id = cid;
+    END IF;
+    RETURN NULL;
+EXCEPTION WHEN check_violation THEN
+    RAISE EXCEPTION 'allocation: supplier exceeds capacity (%)', SQLERRM;
+END $$;
+CREATE TRIGGER network_allocations_usage AFTER INSERT OR UPDATE OR DELETE ON network_allocations
+    FOR EACH ROW EXECUTE FUNCTION capacity_usage_track();
 
 -- FORBIDDEN hranu nejde přidat k páru, který už má alokaci.
 CREATE FUNCTION check_forbidden_edge() RETURNS TRIGGER LANGUAGE plpgsql AS $$
@@ -220,7 +308,7 @@ CREATE TABLE network_scenarios (
     network_id UUID NOT NULL REFERENCES economic_networks(id),
     scenario_name TEXT NOT NULL CHECK (has_value(scenario_name)),
     scenario_probability NUMERIC CHECK (scenario_probability >= 0 AND scenario_probability <= 1),
-    expected_value NUMERIC,
+    expected_value NUMERIC CHECK (finite_num(expected_value)),
     resilience_score NUMERIC CHECK (in_unit(resilience_score)),
     model_version TEXT NOT NULL CHECK (has_value(model_version))
 );
